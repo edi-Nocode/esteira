@@ -137,7 +137,7 @@
 
 <!-- CONFIG SPOTIFY -->
 <section class="screen" id="s-config">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Spotify</h1><span class="ico small muted">v6</span></header>
+  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Spotify</h1><span class="ico small muted">v8</span></header>
   <div class="wrap">
     <div class="card">
       <b>1. App no Spotify for Developers</b>
@@ -280,7 +280,10 @@ function n8nUrl(p){
 async function n8n(p, opts={}){
   // text/plain evita a pré-verificação de CORS (OPTIONS); o n8n lê o JSON do corpo
   const headers = opts.body ? { 'Content-Type':'text/plain;charset=UTF-8' } : {};
-  const r = await fetch(n8nUrl(p), { ...opts, headers });
+  const url = n8nUrl(p);
+  let r;
+  try{ r = await fetch(url, { ...opts, headers }); }
+  catch(e){ throw new Error('sem resposta do n8n em ' + url.split('?')[0] + '. Confira se esse endereço abre no Safari do celular (HTTPS válido, acessível fora da rede interna) e se o fluxo está ativo. Se ele abre, veja em Executions do n8n se o fluxo deu erro.'); }
   const txt = await r.text(); let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){}
   if(!r.ok) throw new Error((j && (j.message || j.erro)) || ('n8n respondeu HTTP '+r.status));
   return j;
@@ -443,7 +446,7 @@ document.addEventListener('visibilitychange', ()=>{ if(run && !run.pausadoEm && 
 
 async function iniciar(){
   const t = treinos[atual];
-  run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:performance.now(), pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1 };
+  run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:Date.now(), pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1 };
   document.getElementById('t-titulo').textContent = t.nome;
   document.getElementById('t-bars').innerHTML = t.segs.map(s=>`<i style="height:${ALTURA[s.nivel]}%"></i>`).join('');
   document.getElementById('som-btn').textContent = som ? '🔊' : '🔇';
@@ -460,7 +463,7 @@ async function iniciar(){
 }
 
 function decorrido(){
-  const agora = run.pausadoEm ?? performance.now();
+  const agora = run.pausadoEm ?? Date.now();
   return (agora - run.inicio - run.acumuladoPausa)/1000;
 }
 
@@ -498,12 +501,12 @@ function togglePausa(){
   if(!run) return;
   const tela = document.getElementById('s-treino');
   if(run.pausadoEm){
-    run.acumuladoPausa += performance.now() - run.pausadoEm; run.pausadoEm = null;
+    run.acumuladoPausa += Date.now() - run.pausadoEm; run.pausadoEm = null;
     tela.classList.remove('paused'); document.getElementById('t-hint').textContent = 'toque no círculo para pausar';
     spotify('/me/player/play'+devQ(), {method:'PUT'}).catch(()=>{});
     pedirWakeLock();
   } else {
-    run.pausadoEm = performance.now();
+    run.pausadoEm = Date.now();
     tela.classList.add('paused'); document.getElementById('t-hint').textContent = 'pausado · toque para continuar';
     spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
   }
@@ -640,12 +643,29 @@ async function prepararDispositivo(){
     const j = await spotify('/me/player/devices');
     const ds = (j && j.devices) || [];
     const d = ds.find(x=>x.is_active) || ds.find(x=>x.type==='Smartphone') || ds[0];
-    if(d){ deviceId = d.id; txt.innerHTML = `<span class="muted">Tocando em: ${esc(d.name)}</span>`; }
-    else txt.innerHTML = '<span class="err">Nenhum Spotify ativo. Abra o app do Spotify, toque algo e volte.</span>';
+    if(d){
+      deviceId = d.id;
+      if(!d.is_active){
+        // acorda o aparelho transferindo a reprodução para ele (sem tocar ainda)
+        await spotify('/me/player', { method:'PUT', body:JSON.stringify({ device_ids:[d.id], play:false }) }).catch(()=>{});
+        await new Promise(r => setTimeout(r, 900));
+      }
+      txt.innerHTML = `<span class="muted">Tocando em: ${esc(d.name)}</span>`;
+    }
+    else txt.innerHTML = AVISO_SPOTIFY;
   }catch(e){ txt.innerHTML = `<span class="err">Spotify: ${esc(e.message)}</span>`; }
 }
 
 let tocadas = new Set();
+let nivelPendente = null;
+const AVISO_SPOTIFY = '<span class="err">O Spotify não está ativo no celular.</span> <a href="spotify:" style="color:var(--amarelo)">Abrir o Spotify</a><span class="muted">, dê play em qualquer música e volte: o app assume a partir daí.</span>';
+// ao voltar do app do Spotify, tenta de novo a música que ficou pendente
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && run && nivelPendente){
+    const n = nivelPendente; nivelPendente = null;
+    setTimeout(() => prepararDispositivo().then(() => tocarNivel(n)), 600);
+  }
+});
 function corpoBpm(nivel){
   const cands = (store.get('musicas', []) || []).filter(m => nivelDe(m) === nivel);
   if(!cands.length) return null;
@@ -676,7 +696,10 @@ async function tocarNivel(nivel){
     spotify('/me/player/shuffle?state=true'+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{});
     txt.innerHTML = `<b class="${nivel}">♪ ${esc(pl.name)}</b><span class="muted">carregando…</span>`;
     setTimeout(mostrarFaixa, 1800);
-  }catch(e){ txt.innerHTML = `<span class="err">Não consegui trocar a música: ${esc(e.message)}</span>`; }
+  }catch(e){
+    if(e.status === 404 || /NO_ACTIVE_DEVICE/.test(e.message)){ nivelPendente = nivel; txt.innerHTML = AVISO_SPOTIFY; }
+    else txt.innerHTML = `<span class="err">Não consegui trocar a música: ${esc(e.message)}</span>`;
+  }
 }
 async function mostrarFaixa(){
   try{
