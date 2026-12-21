@@ -4,324 +4,407 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#000000">
-<title>Esteira + Música</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F3F0EA">
+<title>Ritmo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#000; --card:#111; --line:#2a2a2a; --txt:#fff; --mut:#9a9a9a; --dim:#555;
-    --facil:#3a8fd6; --moderado:#2f9e4f; --maximo:#ff5a5f; --amarelo:#ffc107; --verde:#0d5c2b;
+    --bg:#F3F0EA; --card:#FFFFFF; --soft:#FBFAF7; --line:#E2DDD3; --line2:#EFEBE3; --txt:#16181D; --mut:#5E636E; --ink:#16181D;
+    --acc:#D63A22; --acc-txt:#B8321D; --ok:#1F6B62; --clara:#F4F2EE;
+    /* preenchimentos dos esforços (barras, faixas, etiquetas) */
+    --f-facil:#4A90C2; --f-moderado:#2E9C8F; --f-ma:#E3A21A; --f-fo:#EE7A2B; --f-maximo:#D63A22;
+    --cond:'Barlow Condensed', 'Arial Narrow', sans-serif;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;height:100%}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;height:100%}
   body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-  input,select{font:inherit;color:var(--txt);background:#1a1a1a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2F6E9E;outline-offset:2px}
+  input,select{font:inherit;font-size:16px;color:var(--txt);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 14px;width:100%;min-height:46px}
+  input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--ink);flex:none}
+  input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc);min-height:0}
   .screen{display:none;flex-direction:column;min-height:100vh;max-width:520px;margin:0 auto}
   .screen.on{display:flex}
-  header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
-  header h1{font-size:19px;font-weight:700;margin:0;text-align:center;flex:1}
-  .ico{width:36px;height:36px;display:grid;place-items:center;font-size:22px}
-  .wrap{padding:0 18px 24px;flex:1}
-  h2{font-size:24px;text-align:center;margin:10px 0 18px}
+  header{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}
+  header h1{font-family:var(--cond);font-size:30px;font-weight:700;margin:0;flex:1;line-height:1.05}
+  .ico{width:44px;height:44px;flex:none;border-radius:22px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+  .ico svg{width:20px;height:20px}
+  .wrap{padding:8px 20px 28px;flex:1;display:flex;flex-direction:column;gap:14px}
+  h2{font-size:13px;font-weight:600;color:var(--mut);margin:0}
   .muted{color:var(--mut)}
   .small{font-size:13px}
-  .btn-main{display:block;width:calc(100% - 36px);margin:12px 18px 18px;background:var(--amarelo);color:#000;font-weight:700;font-size:18px;padding:16px;border-radius:14px}
-  .btn{background:#1d1d1d;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:15px}
-  .btn.danger{color:var(--maximo)}
+  .cond{font-family:var(--cond)}
+  .btn-main{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 40px);margin:8px 20px 20px;min-height:58px;background:var(--acc);color:#fff;font-weight:700;font-size:18px;border-radius:18px}
+  .btn{background:var(--card);border:1px solid var(--line);padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;min-height:44px}
+  .btn.escuro{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.danger{color:var(--acc-txt)}
+  .btn:disabled{opacity:.5}
   .row{display:flex;gap:8px;align-items:center}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-  .treino-item{display:flex;justify-content:space-between;align-items:center;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;width:100%;text-align:left}
-  .treino-item b{font-size:17px}
-  .mini-bars{display:flex;gap:2px;align-items:flex-end;height:26px;width:90px}
-  .mini-bars i{flex:1;background:#444;border-radius:1px}
-  table{width:100%;border-collapse:collapse}
-  th{color:var(--mut);font-weight:600;font-size:16px;padding:8px 4px}
-  td{text-align:center;padding:14px 4px;border-bottom:1px solid var(--line);font-size:17px;font-weight:600}
-  .facil{color:var(--facil)} .moderado{color:var(--moderado)} .maximo{color:var(--maximo)}
+  .card{background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+  .card-h{display:flex;align-items:center;gap:10px}
+  .card-h .i{width:32px;height:32px;border-radius:10px;background:var(--bg);display:grid;place-items:center;flex:none}
+  .card-h .i svg{width:18px;height:18px}
+  .card-h b{flex:1;font-size:16px;font-weight:600}
+  .estado{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
+  .estado::before{content:"";width:8px;height:8px;border-radius:4px;background:#B9B4AA}
+  .estado.on{color:var(--ok)} .estado.on::before{background:var(--f-moderado)}
+  .lista-link{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border-radius:16px;width:100%;text-align:left}
+  .lista-link span{flex:1;display:flex;flex-direction:column;gap:3px}
+  .lista-link b{font-size:15px}
+  .seg-ctl{display:grid;gap:6px;background:#E7E2D8;padding:5px;border-radius:14px}
+  .seg-ctl button{min-height:48px;border-radius:10px;font-weight:600}
+  .seg-ctl button[aria-checked=true]{background:var(--ink);color:#fff}
+  /* texto colorido por esforço: tons escuros, legíveis em fundo claro */
+  .facil{color:#2F6E9E} .moderado{color:#1F7A6F} .moderado_alto{color:#8A5F00} .forte{color:#A84E10} .maximo{color:var(--acc-txt)}
   .pl-tag{font-size:12px;color:var(--mut);display:block;font-weight:400;margin-top:2px}
-  /* treino */
-  .ring-box{position:relative;width:210px;height:210px;margin:18px auto 0}
-  .ring-box svg{transform:rotate(-90deg)}
-  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-  .tempo{font-size:52px;font-weight:700;color:#bdbdbd;font-variant-numeric:tabular-nums;letter-spacing:1px}
-  .stop{width:30px;height:30px;border:3px solid #bdbdbd;border-radius:3px}
-  .pause-hint{font-size:12px;color:var(--mut)}
-  .vel-label{text-align:center;font-size:20px;font-weight:600;margin-top:26px}
-  .vel{text-align:center;font-size:64px;font-weight:800;line-height:1.1;margin-top:4px}
-  .prox{text-align:center;font-size:20px;color:var(--mut);font-weight:600;margin-top:6px}
-  .musica{margin:18px 18px 0;padding:10px 14px;border-radius:12px;background:#121212;border:1px solid var(--line);display:flex;gap:10px;align-items:center;min-height:52px}
-  .musica .dot{width:10px;height:10px;border-radius:50%;background:#1db954;flex:none}
-  .musica .t{font-size:14px;line-height:1.3;overflow:hidden}
-  .musica .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bars{display:flex;gap:5px;align-items:flex-end;height:200px;padding:0 16px;margin-top:auto;margin-bottom:24px}
-  .bars i{flex:1;background:#4a4a4a;border-radius:1px;transition:background .3s}
-  .bars i.done{background:#173d25}
-  .bars i.now{background:var(--verde)}
-  .total{text-align:center;color:var(--mut);font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
-  .paused .tempo{color:var(--amarelo)}
-  /* editor */
-  .seg{display:grid;grid-template-columns:70px 1fr 1fr 34px;gap:6px;align-items:center;margin-bottom:8px}
-  .seg input,.seg select{padding:9px 8px;font-size:15px}
-  .seg .x{color:var(--maximo);font-size:20px}
-  label.lbl{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
-  .uri{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;background:#1a1a1a;padding:8px;border-radius:8px;border:1px solid var(--line)}
-  .status{font-size:14px;margin:8px 0}
-  .ok{color:#1db954} .err{color:var(--maximo)}
-  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#222;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90%;display:none;z-index:9}
+  .chip-esf{display:inline-block;padding:3px 10px;border-radius:10px;font-weight:700;font-size:13px;color:var(--clara)}
+  label.lbl{display:block;font-size:13px;color:var(--mut);margin:4px 0 -4px}
+  .uri{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;background:var(--soft);padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
+  .status{font-size:14px}
+  .status:empty{display:none}
+  .ok{color:var(--ok)} .err{color:var(--acc-txt)}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;max-width:90%;display:none;z-index:9}
+  details summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
+  .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;min-height:44px}
+  .paused #t-band{filter:saturate(.35)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 
-<!-- HOME -->
+<!-- INÍCIO: duração + nível -->
 <section class="screen on" id="s-home">
-  <header><span class="ico"></span><h1>Treinos</h1><button class="ico" onclick="go('config')" aria-label="Configurações">⚙︎</button></header>
-  <div class="wrap">
-    <button class="treino-item" onclick="go('tempos')"><span><b>HIT esteira</b><br><span class="muted small" id="h-cat"></span></span><span style="font-size:22px">›</span></button>
-    <button class="treino-item" onclick="go('params')"><span><b>Velocidades por nível e esforço</b><br><span class="muted small">parâmetros usados em todos os treinos</span></span><span style="font-size:22px">›</span></button>
-    <div class="row" style="margin-top:6px"><button class="btn" onclick="carregarCatalogo(true)">↻ Atualizar do banco</button><span class="small" id="h-status"></span></div>
-    <p class="muted small" id="spot-resumo" style="margin-top:18px"></p>
+  <header style="padding-top:20px">
+    <span style="display:flex;align-items:center;gap:10px;flex:1">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="17" width="5" height="11" rx="1.5" fill="#4A90C2"/><rect x="9" y="12" width="5" height="16" rx="1.5" fill="#2E9C8F"/><rect x="16" y="7" width="5" height="21" rx="1.5" fill="#E3A21A"/><rect x="23" y="2" width="5" height="26" rx="1.5" fill="#D63A22"/></svg>
+      <span class="cond" style="font-weight:800;font-size:30px;letter-spacing:.5px">Ritmo</span>
+    </span>
+    <button class="ico" onclick="go('musicas')" aria-label="Músicas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
+    <button class="ico" onclick="go('config')" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+  </header>
+  <div class="wrap" style="gap:20px">
+    <div>
+      <p class="muted" style="margin:0;font-size:14px">HIT na esteira</p>
+      <div class="cond" style="font-weight:700;font-size:40px;line-height:1.05;margin-top:2px">Monte o treino de hoje</div>
+    </div>
+    <section aria-labelledby="h-dur" style="display:flex;flex-direction:column;gap:10px">
+      <h2 id="h-dur">Duração</h2>
+      <div class="seg-ctl" role="radiogroup" aria-labelledby="h-dur" id="h-duracoes" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+    </section>
+    <section aria-labelledby="h-niv" style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2 id="h-niv">Nível</h2><span class="muted" style="font-size:12px" id="h-cat"></span></div>
+      <div id="h-niveis" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+    <div id="h-ultimo"></div>
+    <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="carregarCatalogo(true)">↻ Atualizar do banco</button><span class="small" id="h-status"></span></div>
+    <p class="muted small" id="spot-resumo" style="margin:0"></p>
   </div>
 </section>
 
 <style>
-  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .tile{aspect-ratio:1;background:#2e2e2e;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .tile b{font-size:52px;font-weight:800;line-height:1}
-  .tile span{color:var(--mut);font-weight:600;letter-spacing:.06em;margin-top:6px}
-  .nivel-item{display:flex;align-items:stretch;width:100%;background:#2e2e2e;border-radius:10px;overflow:hidden;margin-bottom:14px;text-align:left}
-  .nivel-item .nv{width:96px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 0;color:#fff}
-  .nivel-item .nv small{font-weight:700;font-size:13px}.nivel-item .nv b{font-size:40px;line-height:1}
-  .nivel-item .nm{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:19px;color:#cfcfcf}
-  .nivel-item.vazio{opacity:.45}
-  .moderado_alto{color:var(--ma)} .forte{color:var(--fo)}
+  .nv-item{display:flex;align-items:center;gap:14px;padding:14px 14px 14px 16px;background:var(--card);border-radius:16px;border:2px solid var(--card);width:100%;text-align:left}
+  .nv-item.vazio{background:none;border:2px dashed #D9D3C7}
+  .nv-badge{font-family:var(--cond);font-weight:800;font-size:26px;width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+  .nv-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .nv-txt b{font-size:16px;font-weight:600}
+  .spark{display:flex;align-items:flex-end;gap:2px;height:30px;width:86px;flex:none}
+  .spark i{border-radius:2px;min-width:2px}
+  .perfil{display:flex;align-items:flex-end;gap:3px}
+  .perfil i{border-radius:4px 4px 0 0;min-width:2px}
+  .stat{background:var(--card);border-radius:14px;padding:12px 12px 10px}
+  .stat b{display:block;font-family:var(--cond);font-weight:700;font-size:30px;line-height:1}
+  .stat span{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+  .et-lista{list-style:none;margin:0;padding:0;background:var(--card);border-radius:18px;overflow:hidden}
+  .et-lista li{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 16px;min-height:42px;border-top:1px solid var(--line2);font-size:14px}
+  .et-lista li:first-child{border-top:0}
+  .et-lista .cor{width:8px;height:22px;border-radius:3px;flex:none}
+  .et-lista .vel{font-family:var(--cond);font-weight:700;font-size:18px}
   .pgrid{width:100%;border-collapse:separate;border-spacing:4px}
-  .pgrid th{font-size:12px;padding:4px 2px}
+  .pgrid th{font-size:12px;padding:4px 2px;font-weight:600}
   .pgrid td{padding:0;border:0}
-  .pgrid input{padding:9px 4px;text-align:center;font-size:16px}
-  .pgrid .nvh{color:#fff;font-weight:800;border-radius:8px;text-align:center;width:38px}
-  .seg2{display:grid;grid-template-columns:62px minmax(0,1fr) 62px 34px;gap:6px;align-items:center;margin-bottom:8px}
-  .seg2 input,.seg2 select{padding:9px 6px;font-size:15px}
-  .seg2 .v{text-align:center;font-weight:700;font-size:14px}
-  .seg2 .x{color:var(--maximo);font-size:20px}
+  .pgrid input{padding:9px 4px;text-align:center;font-size:16px;min-height:44px}
+  .pgrid .nvh{color:var(--ink);font-family:var(--cond);font-weight:800;font-size:20px;border-radius:10px;text-align:center;width:40px}
+  .seg2{display:grid;grid-template-columns:62px minmax(0,1fr) 54px 44px;gap:6px;align-items:center}
+  .seg2 input,.seg2 select{padding:9px 8px;font-size:16px}
+  .seg2 .v{text-align:center;font-family:var(--cond);font-weight:700;font-size:20px}
+  .seg2 .x{color:var(--acc-txt);font-size:24px;min-height:44px}
 </style>
-
-<!-- ESCOLHA DO TEMPO -->
-<section class="screen" id="s-tempos">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>HIT esteira</h1><span class="ico"></span></header>
-  <div class="wrap"><h2>Escolha o tempo para o HIT</h2><div class="tiles" id="tp-lista"></div></div>
-</section>
-
-<!-- ESCOLHA DO NÍVEL -->
-<section class="screen" id="s-niveis">
-  <header><button class="ico" onclick="go('tempos')" aria-label="Voltar">←</button><h1 id="nv-titulo">HIT</h1><span class="ico"></span></header>
-  <div class="wrap"><h2>Agora escolha o seu nível</h2><div id="nv-lista"></div>
-    <p class="muted small">Níveis apagados ainda não têm as etapas ou as velocidades completas: toque para cadastrar.</p></div>
-</section>
 
 <!-- RESUMO -->
 <section class="screen" id="s-resumo">
-  <header><button class="ico" onclick="go('niveis')" aria-label="Voltar">←</button><h1 id="r-titulo"></h1><button class="ico" onclick="abrirEditor()" aria-label="Editar etapas">✎</button></header>
+  <header>
+    <button class="ico" onclick="go('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div style="flex:1;min-width:0"><p class="muted" style="margin:0;font-size:13px" id="r-sub"></p><h1 id="r-titulo"></h1></div>
+    <button class="ico" onclick="abrirEditor()" aria-label="Editar etapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
+  </header>
   <div class="wrap">
-    <h2>Resumo do seu HIT</h2>
-    <table><thead><tr><th>Tempo</th><th>Velocidade</th><th>Esforço</th></tr></thead><tbody id="r-tabela"></tbody></table>
-    <p class="small muted" id="r-prev" style="text-align:center;margin-top:14px"></p>
-    <p class="small" id="r-aviso" style="text-align:center"></p>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px" id="r-stats"></div>
+    <section class="card" aria-label="Perfil do treino" style="gap:0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><b style="font-size:15px;font-weight:600">Perfil do treino</b><span class="muted" style="font-size:12px">altura = velocidade</span></div>
+      <div class="perfil" id="r-perfil" role="img" aria-label="Gráfico em degraus da velocidade de cada etapa" style="height:120px;border-bottom:1px solid var(--line)"></div>
+      <div id="r-eixo" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px"></div>
+      <div id="r-legenda" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px"></div>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:8px"><h2>Etapas</h2><ol class="et-lista" id="r-tabela"></ol></section>
+    <p class="small" id="r-aviso" style="margin:0"></p>
+    <p class="muted small" id="r-prev" style="margin:0;display:flex;gap:8px;align-items:center"></p>
   </div>
-  <button class="btn-main" id="r-ir" onclick="iniciar()">Vamos lá!</button>
+  <button class="btn-main" id="r-ir" onclick="iniciar()">Começar treino <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
 </section>
 
 <!-- TREINO -->
 <section class="screen" id="s-treino" style="position:relative">
-  <div id="t-resumo" style="display:none;position:absolute;inset:0;z-index:6;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px">
-    <div id="rs-titulo" style="font-size:24px;font-weight:700">Treino concluído!</div>
-    <div class="muted" style="margin-top:14px">Distância</div>
-    <div><span id="rs-km" style="font-size:72px;font-weight:800;color:var(--amarelo);font-variant-numeric:tabular-nums">0,00</span> <span style="font-size:24px;font-weight:700">km</span></div>
-    <div class="row" style="gap:34px;justify-content:center;margin-top:10px">
-      <div><div class="muted small">Velocidade média</div><div style="font-size:30px;font-weight:800"><span id="rs-media">0,0</span> <span style="font-size:16px">km/h</span></div></div>
-      <div><div class="muted small">Tempo</div><div id="rs-tempo" style="font-size:30px;font-weight:800;font-variant-numeric:tabular-nums">00:00</div></div>
+  <!-- tela final -->
+  <div id="t-resumo" style="display:none;position:absolute;inset:0;z-index:6;background:#16181D;color:#fff;flex-direction:column;gap:20px;padding:28px 20px;overflow-y:auto">
+    <div style="display:flex;align-items:center;gap:12px;padding-top:12px">
+      <span aria-hidden="true" style="width:44px;height:44px;flex:none;border-radius:22px;background:#2E9C8F;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></span>
+      <div><div id="rs-titulo" class="cond" style="font-weight:700;font-size:32px;line-height:1">Treino concluído</div><div id="rs-sub" style="font-size:14px;color:#C9CCD3;margin-top:4px"></div></div>
     </div>
-    <div id="rs-esforco" class="small" style="margin-top:14px;line-height:1.8"></div>
-    <p class="muted small" style="margin-top:6px">Calculado pela velocidade de cada etapa, sem contar pausas.</p>
-    <button class="btn-main" style="width:100%;max-width:360px;margin:16px 0 0" onclick="fecharResumo()">Concluir</button>
+    <div><div style="font-size:14px;color:#C9CCD3">Distância</div>
+      <div style="display:flex;align-items:flex-end;gap:10px"><span id="rs-km" class="cond" style="font-weight:800;font-size:120px;line-height:.85;color:#F2B84B;font-variant-numeric:tabular-nums">0,00</span><span class="cond" style="font-weight:700;font-size:34px;padding-bottom:8px">km</span></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+      <div style="background:#23262D;border-radius:14px;padding:12px"><div id="rs-tempo" class="cond" style="font-weight:700;font-size:28px;line-height:1">00:00</div><div style="font-size:12px;color:#C9CCD3;margin-top:4px">tempo</div></div>
+      <div style="background:#23262D;border-radius:14px;padding:12px"><div id="rs-media" class="cond" style="font-weight:700;font-size:28px;line-height:1">0,0</div><div style="font-size:12px;color:#C9CCD3;margin-top:4px">média km/h</div></div>
+      <div style="background:#23262D;border-radius:14px;padding:12px"><div id="rs-max" class="cond" style="font-weight:700;font-size:28px;line-height:1">0</div><div style="font-size:12px;color:#C9CCD3;margin-top:4px">máxima km/h</div></div>
+    </div>
+    <section style="background:#23262D;border-radius:18px;padding:16px">
+      <div style="font-size:15px;font-weight:600;margin-bottom:12px">Tempo em cada esforço</div>
+      <div id="rs-barra" style="display:flex;height:18px;border-radius:9px;overflow:hidden;gap:2px"></div>
+      <div id="rs-esforco" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:14px"></div>
+    </section>
+    <section><div style="display:flex;justify-content:space-between;font-size:13px;color:#C9CCD3;margin-bottom:8px"><span>Perfil cumprido</span><span id="rs-etapas"></span></div>
+      <div class="perfil" id="rs-perfil" style="height:56px;gap:2px"></div></section>
+    <p style="margin:0;font-size:12px;color:#C9CCD3">Calculado pela velocidade de cada etapa, sem contar pausas.</p>
+    <button onclick="fecharResumo()" style="margin-top:auto;min-height:56px;border-radius:18px;background:#F2B84B;color:#16181D;font-weight:700;font-size:17px">Concluir</button>
   </div>
-  <div id="t-contagem" onclick="pularContagem()" style="display:none;position:absolute;inset:0;z-index:5;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px">
-    <div class="muted" style="font-size:20px;font-weight:600">Prepare-se</div>
-    <div id="t-cont-num" style="font-size:150px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--amarelo)">10</div>
-    <div id="t-cont-vel" style="font-size:22px;font-weight:700"></div>
-    <div class="muted small" style="margin-top:18px">toque para começar agora</div>
-    <button class="btn" style="margin-top:8px" onclick="event.stopPropagation();parar(true)">Cancelar</button>
+  <!-- contagem inicial -->
+  <div id="t-contagem" onclick="pularContagem()" style="display:none;position:absolute;inset:0;z-index:5;background:#16181D;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px">
+    <div style="font-size:20px;font-weight:600;color:#C9CCD3">Prepare-se</div>
+    <div id="t-cont-num" class="cond" style="font-size:170px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:#F2B84B">10</div>
+    <div id="t-cont-vel" class="cond" style="font-size:28px;font-weight:700"></div>
+    <div style="margin-top:18px;font-size:13px;color:#C9CCD3">toque para começar agora</div>
+    <button style="margin-top:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #3A3E47;color:#fff" onclick="event.stopPropagation();parar(true)">Cancelar</button>
   </div>
-  <header><button class="ico" onclick="parar(true)" aria-label="Sair">✕</button><h1 id="t-titulo"></h1><button class="ico" id="som-btn" onclick="toggleSom()" aria-label="Som">🔊</button></header>
-  <div class="ring-box" id="ring" onclick="togglePausa()">
-    <svg width="210" height="210" viewBox="0 0 210 210">
-      <circle cx="105" cy="105" r="95" fill="none" stroke="#4a4a4a" stroke-width="9"/>
-      <circle id="ring-prog" cx="105" cy="105" r="95" fill="none" stroke="#0d5c2b" stroke-width="9" stroke-linecap="round" stroke-dasharray="596.9" stroke-dashoffset="596.9"/>
-    </svg>
-    <div class="ring-center">
-      <div class="tempo" id="t-tempo">00:00</div>
-      <button class="stop" onclick="event.stopPropagation();parar(true)" aria-label="Parar"></button>
-      <div class="pause-hint" id="t-hint">toque no círculo para pausar</div>
+  <!-- faixa do esforço atual -->
+  <section id="t-band" aria-label="Etapa atual" style="background:var(--f-facil);color:var(--ink);padding:16px 20px 22px;display:flex;flex-direction:column;gap:6px;transition:background .4s">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <button onclick="parar(true)" aria-label="Encerrar treino" style="width:44px;height:44px;border-radius:22px;background:rgba(22,24,29,.14);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <span id="t-titulo" style="font-size:14px;font-weight:600;text-align:center;flex:1"></span>
+      <button id="som-btn" onclick="toggleSom()" aria-label="Sons ligados" style="width:44px;height:44px;border-radius:22px;background:rgba(22,24,29,.14);display:grid;place-items:center"></button>
+    </div>
+    <span id="t-pill" style="align-self:flex-start;margin-top:14px;font-size:13px;font-weight:700;background:var(--ink);color:#fff;padding:6px 12px;border-radius:20px"></span>
+    <div style="display:flex;align-items:flex-end;gap:10px;margin-top:2px">
+      <span id="t-vel" class="cond" style="font-weight:800;font-size:150px;line-height:.85;letter-spacing:-2px"></span>
+      <span class="cond" style="font-weight:700;font-size:32px;padding-bottom:10px">km/h</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px">
+      <span id="t-hint" style="font-size:14px;font-weight:600">Restam nesta etapa</span>
+      <span id="t-tempo" class="cond" style="font-weight:700;font-size:32px;font-variant-numeric:tabular-nums">0:00</span>
+    </div>
+    <div role="progressbar" aria-label="Progresso da etapa" aria-valuemin="0" aria-valuemax="100" id="t-prog" style="height:10px;background:rgba(22,24,29,.16);border-radius:5px;overflow:hidden"><div id="ring-prog" style="width:0;height:100%;background:var(--ink);border-radius:5px"></div></div>
+  </section>
+  <div style="padding:16px 20px 0;display:flex;flex-direction:column;gap:14px;flex:1">
+    <div id="t-prox" style="display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--ink);color:#fff;border-radius:16px;min-height:76px"></div>
+    <section aria-label="Linha do tempo do treino">
+      <div style="position:relative">
+        <div class="perfil" id="t-bars" style="height:56px;gap:2px"></div>
+        <span id="t-marca" aria-hidden="true" style="position:absolute;left:0;top:-6px;bottom:-6px;width:3px;background:var(--ink);border-radius:2px"></span>
+      </div>
+      <div id="t-total" style="display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:8px;font-variant-numeric:tabular-nums"></div>
+    </section>
+    <div id="t-musica" style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--card);border-radius:16px">
+      <span aria-hidden="true" style="width:52px;height:52px;flex:none;border-radius:12px;background:var(--acc);display:flex;align-items:center;justify-content:center;gap:3px"><i style="width:4px;height:18px;background:#fff;border-radius:2px"></i><i style="width:4px;height:30px;background:#fff;border-radius:2px"></i><i style="width:4px;height:12px;background:#fff;border-radius:2px"></i><i style="width:4px;height:24px;background:#fff;border-radius:2px"></i></span>
+      <div id="t-musica-txt" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.3"><span class="muted">Spotify não conectado</span></div>
+      <button class="ico" onclick="pularMusica()" aria-label="Próxima música do mesmo ritmo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg></button>
+    </div>
+    <div style="display:flex;justify-content:center;margin-top:auto;padding:8px 0 24px">
+      <button id="t-pausa" onclick="togglePausa()" aria-label="Pausar treino" style="width:76px;height:76px;border-radius:38px;background:var(--ink);display:grid;place-items:center"></button>
     </div>
   </div>
-  <div class="total" id="t-total"></div>
-  <div class="vel-label">Velocidade atual</div>
-  <div class="vel" id="t-vel"></div>
-  <div class="prox" id="t-prox"></div>
-  <div class="musica" id="t-musica"><span class="dot"></span><div class="t" id="t-musica-txt"><span class="muted">Spotify não conectado</span></div></div>
-  <div class="bars" id="t-bars" style="margin-top:28px"></div>
 </section>
 
 <!-- EDITOR DE ETAPAS -->
 <section class="screen" id="s-editor">
-  <header><button class="ico" onclick="go('resumo')" aria-label="Cancelar">✕</button><h1 id="e-titulo">Etapas</h1><button class="ico" onclick="salvarEditor()" aria-label="Salvar">✓</button></header>
+  <header>
+    <button class="ico" onclick="go('resumo')" aria-label="Cancelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h1 id="e-titulo">Etapas</h1>
+  </header>
   <div class="wrap">
-    <p class="muted small">Escolha a duração e o esforço de cada etapa. A velocidade vem sozinha dos parâmetros do nível.</p>
-    <div class="seg2 muted small"><span>Min</span><span>Esforço</span><span style="text-align:center">km/h</span><span></span></div>
-    <div id="e-segs"></div>
-    <div class="row" style="margin-top:8px;flex-wrap:wrap">
-      <button class="btn" onclick="addSeg()">+ Etapa</button>
-      <span class="small" id="e-total"></span>
+    <p class="muted small" style="margin:0">Escolha a duração e o esforço de cada etapa. A velocidade vem sozinha dos parâmetros do nível.</p>
+    <div class="card" style="gap:8px">
+      <div class="seg2 muted small"><span>Min</span><span>Esforço</span><span style="text-align:center">km/h</span><span></span></div>
+      <div id="e-segs" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="row" style="margin-top:4px;flex-wrap:wrap"><button class="btn" onclick="addSeg()">+ Etapa</button><span class="small" id="e-total"></span></div>
     </div>
     <div class="status" id="e-status"></div>
-    <button class="btn-main" style="width:100%;margin:18px 0 0" onclick="salvarEditor()">Salvar no banco</button>
   </div>
+  <button class="btn-main" onclick="salvarEditor()">Salvar no banco</button>
 </section>
 
 <!-- PARÂMETROS NÍVEL × ESFORÇO -->
 <section class="screen" id="s-params">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Velocidades</h1><span class="ico"></span></header>
+  <header>
+    <button class="ico" onclick="go('config')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Velocidades</h1>
+  </header>
   <div class="wrap">
-    <p class="muted small">Velocidade (km/h) de cada esforço em cada nível. Use a maior do intervalo (10-12 → 12). Deixe vazio o que o nível não usa. Cada alteração é salva no banco na hora.</p>
-    <div style="overflow-x:auto"><table class="pgrid" id="p-grid"></table></div>
+    <p class="muted small" style="margin:0">Velocidade (km/h) de cada esforço em cada nível. Use a maior do intervalo (10-12 → 12). Deixe vazio o que o nível não usa. Cada alteração é salva no banco na hora.</p>
+    <div class="card" style="padding:10px;overflow-x:auto"><table class="pgrid" id="p-grid"></table></div>
     <div class="status" id="p-status"></div>
   </div>
 </section>
 
-<!-- CONFIG SPOTIFY -->
+<!-- CONFIGURAÇÕES -->
 <section class="screen" id="s-config">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Configurações</h1><span class="ico small muted">v19</span></header>
+  <header>
+    <button class="ico" onclick="go('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px">v20</span>
+  </header>
   <div class="wrap">
-    <div class="card">
-      <b>Acesso ao banco (n8n)</b>
-      <label class="lbl">Chave de acesso</label>
+    <section class="card" aria-label="Banco de dados">
+      <div class="card-h"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><b>Banco de dados</b><span class="estado" id="c-est-banco">Sem chave</span></div>
+      <label class="lbl" for="c-chave">Chave de acesso</label>
       <input id="c-chave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="digite uma vez neste aparelho">
-      <p class="muted small">Fica guardada só neste aparelho, nunca no código do app. Se o navegador apagar os dados do site, digite de novo.</p>
-      <label class="lbl">Endereço dos webhooks do n8n</label>
+      <p class="muted" style="margin:-2px 0 0;font-size:12px">Guardada só neste aparelho, nunca no código do app.</p>
+      <label class="lbl" for="c-n8n">Endereço dos webhooks</label>
       <input id="c-n8n" autocapitalize="off" spellcheck="false">
       <div class="status" id="c-acesso"></div>
-    </div>
-    <div class="card">
-      <b>1. App no Spotify for Developers</b>
-      <p class="muted small">Crie um app em developer.spotify.com (Web API), cadastre este endereço como Redirect URI e cole o Client ID abaixo.</p>
-      <div class="uri" id="c-uri"></div>
-      <label class="lbl">Client ID</label>
-      <input id="c-client" placeholder="cole aqui o Client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="row" style="margin-top:10px">
-        <button class="btn" onclick="conectar()">Conectar ao Spotify</button>
-        <button class="btn danger" onclick="desconectar()">Desconectar</button>
-      </div>
+    </section>
+
+    <section class="card" aria-label="Spotify">
+      <div class="card-h"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6-.8 9 .7M8 13c2.5-.7 5-.5 7.5.6M8.5 16.2c2-.5 4-.3 6 .5"/></svg></span><b>Spotify</b><span class="estado" id="c-est-spot">Desconectado</span></div>
+      <div class="row" style="justify-content:space-between;padding:8px 12px;background:var(--soft);border-radius:12px;font-size:14px;min-height:52px"><span id="c-aparelho" class="muted">Abra o Spotify no celular antes de treinar</span><button class="btn" onclick="testar()">Testar som</button></div>
+      <div class="row"><button class="btn escuro" style="flex:1" onclick="conectar()">Conectar</button><button class="btn danger" style="flex:1" onclick="desconectar()">Desconectar</button></div>
       <div class="status" id="c-status"></div>
-      <div id="c-retorno" style="display:none">
-        <p class="small muted">Depois de autorizar, o Spotify deveria abrir esta página sozinho. Se ele abriu em outro lugar (app do Spotify, outra aba ou outro navegador), copie o endereço completo da página para onde ele foi, que começa com <b>…/esteira?code=</b>, e cole aqui:</p>
+      <div id="c-retorno" style="display:none;flex-direction:column;gap:8px">
+        <p class="small muted" style="margin:0">Depois de autorizar, o Spotify deveria abrir esta página sozinho. Se ele abriu em outro lugar, copie o endereço completo da página para onde ele foi (começa com <b>…?code=</b>) e cole aqui:</p>
         <input id="c-cola" placeholder="cole o endereço de retorno" autocapitalize="off" spellcheck="false">
-        <button class="btn" style="margin-top:8px" onclick="colarRetorno()">Concluir conexão</button>
+        <button class="btn" onclick="colarRetorno()">Concluir conexão</button>
       </div>
-    </div>
-    <div class="card">
-      <b>2. Como escolher as músicas</b>
-      <select id="c-modo" style="margin-top:10px">
-        <option value="bpm">Pelo BPM (uma playlist só)</option>
-        <option value="playlists">Três playlists (uma por esforço)</option>
-      </select>
-    </div>
-    <div class="card" id="card-bpm">
-      <b>3. Playlist única com BPM</b>
-      <p class="muted small">O app lê a playlist, o n8n busca o BPM de cada música no Deezer e grava no Supabase. Músicas já conhecidas não são consultadas de novo.</p>
-      <label class="lbl">Playlist</label><select id="c-pl-unica"></select>
-      <div class="row" style="margin-top:10px">
-        <button class="btn" onclick="sincronizar()">Sincronizar BPM</button>
-        <button class="btn" onclick="go('musicas')">Ver músicas</button>
+      <details><summary>Dados técnicos (Client ID e Redirect URI)</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+          <p class="muted small" style="margin:0">Cadastre este endereço como Redirect URI no app do Spotify for Developers:</p>
+          <div class="uri" id="c-uri"></div>
+          <label class="lbl" for="c-client">Client ID</label>
+          <input id="c-client" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+      </details>
+    </section>
+
+    <section class="card" aria-label="Músicas">
+      <div class="card-h"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><b>Músicas</b></div>
+      <select id="c-modo" aria-label="Como escolher as músicas" style="display:none"><option value="bpm">Pelo BPM</option><option value="playlists">Três playlists</option></select>
+      <div class="seg-ctl" role="radiogroup" aria-label="Como escolher as músicas" id="c-modo-ctl" style="grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;border-radius:12px">
+        <button role="radio" data-v="bpm" aria-checked="true" style="min-height:42px;border-radius:9px">Pelo BPM</button>
+        <button role="radio" data-v="playlists" aria-checked="false" style="min-height:42px;border-radius:9px">Três playlists</button>
       </div>
-      <div class="status" id="c-sync"></div>
-      <label class="lbl">Faixas de BPM</label>
-      <div class="row" style="flex-wrap:wrap;gap:6px 10px">
-        <span class="facil small" style="flex:none">Fácil até</span><input id="c-facil-ate" inputmode="numeric" style="width:64px">
-        <span class="moderado small" style="flex:none">Moderado até</span><input id="c-mod-ate" inputmode="numeric" style="width:64px">
+      <div id="card-bpm" style="display:flex;flex-direction:column;gap:12px">
+        <label class="lbl" for="c-pl-unica">Playlist</label><select id="c-pl-unica"></select>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span class="muted" style="font-size:13px">Ritmos da playlist</span>
+          <div id="c-ritmos-barra" role="img" aria-label="Distribuição das músicas por ritmo" style="display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;background:var(--line2)"></div>
+          <div id="c-ritmos" style="display:flex;justify-content:space-between;font-size:13px;flex-wrap:wrap;gap:4px 10px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span class="muted" style="font-size:13px">Limites de BPM</span>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)">Fácil até<input id="c-facil-ate" inputmode="numeric" style="font-size:18px;font-weight:600"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)">Moderado até<input id="c-mod-ate" inputmode="numeric" style="font-size:18px;font-weight:600"></label>
+          </div>
+          <p class="muted" style="margin:0;font-size:12px;line-height:1.45">Acima disso, <b class="maximo">Rápida</b>: toca em Moderado alto, Forte e Máximo, sem trocar de música entre eles.</p>
+        </div>
+        <label class="sw">Contar em dobro BPM abaixo de 90<input type="checkbox" id="c-dobrar"></label>
+        <div class="row"><button class="btn escuro" style="flex:1" onclick="sincronizar()">Sincronizar BPM</button><button class="btn" style="flex:1" onclick="go('musicas')">Ver músicas</button></div>
+        <div class="status" id="c-sync"></div>
       </div>
-      <p class="muted small">Acima disso, <b class="maximo">Rápida</b>: tocam nos esforços Moderado Alto, Forte e Máximo, sem troca de música entre eles.</p>
-      <label class="row small" style="gap:10px;margin-top:6px"><input type="checkbox" id="c-dobrar" style="width:auto"> Contar em dobro BPM abaixo de 90 (músicas lentas no papel que soam rápidas)</label>
-      <label class="lbl">Transições</label>
-      <div class="row small"><span style="flex:none">Pré-rolagem</span><input id="c-preroll" inputmode="numeric" style="width:70px"><span class="muted" style="flex:none">segundos antes do ponto marcado</span></div>
-      <label class="row small" style="gap:10px;margin-top:8px"><input type="checkbox" id="c-fade" style="width:auto"> Desvanecer o volume nas trocas (só funciona em caixa de som ou computador; o iPhone não permite)</label>
-    </div>
-    <div class="card" id="card-pls">
-      <b>3. Uma playlist para cada esforço</b>
-      <p class="muted small">Crie no Spotify três playlists (ex.: "Corrida Fácil", "Corrida Moderado", "Corrida Máximo") e escolha abaixo. A cada mudança de esforço, o app começa uma música aleatória da playlist certa.</p>
-      <label class="lbl facil">Fácil</label><select id="c-pl-facil"></select>
-      <label class="lbl moderado">Moderado</label><select id="c-pl-moderado"></select>
-      <label class="lbl maximo">Rápida (Moderado Alto, Forte e Máximo)</label><select id="c-pl-maximo"></select>
-    </div>
-    <div class="card">
-      <div class="row">
-        <button class="btn" onclick="carregarPlaylists()">Atualizar lista de playlists</button>
-        <button class="btn" onclick="testar()">Testar "Máximo"</button>
+      <div id="card-pls" style="display:none;flex-direction:column;gap:10px">
+        <p class="muted small" style="margin:0">Uma playlist para cada ritmo. A cada mudança, o app começa uma música aleatória da playlist certa.</p>
+        <label class="lbl facil" for="c-pl-facil">Fácil</label><select id="c-pl-facil"></select>
+        <label class="lbl moderado" for="c-pl-moderado">Moderado</label><select id="c-pl-moderado"></select>
+        <label class="lbl maximo" for="c-pl-maximo">Rápida (Moderado alto, Forte e Máximo)</label><select id="c-pl-maximo"></select>
       </div>
-      <p class="muted small" style="margin-top:12px">Antes de treinar, abra o app do Spotify no celular e toque qualquer música por um instante. Assim ele aparece como dispositivo ativo.</p>
-    </div>
+      <button class="btn" onclick="carregarPlaylists()">Atualizar lista de playlists</button>
+    </section>
+
+    <section class="card" aria-label="Trocas e avisos">
+      <div class="card-h"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><b>Trocas e avisos</b></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><label for="c-preroll">Pré-rolagem e contagem</label><b id="c-preroll-v"></b></div>
+      <input id="c-preroll" type="range" min="3" max="15" step="1">
+      <p class="muted" style="margin:0;font-size:12px;line-height:1.45">A música do próximo trecho, o aviso de voz e a contagem começam juntos, esse tempo antes da mudança de velocidade.</p>
+      <label class="sw">Aviso de voz<input type="checkbox" id="c-voz"></label>
+      <label class="sw"><span>Desvanecer volume<br><span class="muted" style="font-size:12px">só em caixa de som ou computador</span></span><input type="checkbox" id="c-fade"></label>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:8px">
+      <h2>Treinos</h2>
+      <button class="lista-link" onclick="go('params')"><span><b>Velocidades por nível e esforço</b><span class="muted small">a tabela que define os km/h de cada treino</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E636E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="lista-link" onclick="carregarCatalogo(true).then(()=>toast('Catálogo atualizado.'))"><span><b>Atualizar catálogo</b><span class="muted small">busca de novo treinos e velocidades no banco</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E636E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg></button>
+    </section>
   </div>
 </section>
 
 <!-- MÚSICAS -->
 <section class="screen" id="s-musicas">
-  <header><button class="ico" onclick="go('config')" aria-label="Voltar">←</button><h1>Músicas</h1><button class="ico" onclick="carregarMusicas(true)" aria-label="Recarregar">↻</button></header>
+  <header>
+    <button class="ico" onclick="go(voltarDe||'home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Músicas</h1>
+    <button class="ico" onclick="carregarMusicas(true)" aria-label="Recarregar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg></button>
+  </header>
   <div class="wrap">
-    <div class="row" id="m-filtros" style="flex-wrap:wrap;margin-bottom:12px"></div>
-    <p class="muted small">Toque no esforço para corrigir a classificação. Toque no nome para escolher o segundo em que a música deve começar (útil quando ela tem introdução lenta). "Auto" segue o BPM e as faixas da configuração.</p>
-    <div id="m-lista"></div>
+    <div class="row" id="m-filtros" style="flex-wrap:wrap"></div>
+    <p class="muted small" style="margin:0">Toque no ritmo para corrigir a classificação. Toque no nome para escolher o segundo em que a música deve começar. "Auto" segue o BPM e os limites da configuração.</p>
+    <div id="m-lista" class="card" style="gap:0;padding:4px 16px"></div>
   </div>
 </section>
-<!-- EDITAR MÚSICA -->
+<!-- AJUSTAR MÚSICA -->
 <section class="screen" id="s-musica">
-  <header><button class="ico" onclick="go('musicas')" aria-label="Voltar">←</button><h1>Ajustar música</h1><span class="ico"></span></header>
+  <header>
+    <button class="ico" onclick="go('musicas')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Ajustar música</h1>
+  </header>
   <div class="wrap">
-    <h2 id="em-nome" style="margin-bottom:4px"></h2>
-    <p class="muted" id="em-art" style="text-align:center;margin-top:0"></p>
-    <p style="text-align:center" id="em-bpm"></p>
-    <label class="lbl">Esforço</label>
+    <div class="card" style="align-items:center;text-align:center">
+      <div id="em-nome" class="cond" style="font-weight:700;font-size:28px;line-height:1.1"></div>
+      <div class="muted" id="em-art"></div>
+      <div id="em-bpm"></div>
+    </div>
+    <label class="lbl" for="em-nivel">Ritmo</label>
     <select id="em-nivel"></select>
-    <label class="lbl">Começar a tocar em (minutos:segundos)</label>
+    <label class="lbl" for="em-inicio">Começar a tocar em (minutos:segundos)</label>
     <div class="row">
       <button class="btn" onclick="ajustarInicio(-5)" aria-label="Menos 5 segundos">−5s</button>
-      <input id="em-inicio" inputmode="numeric" placeholder="0:00" style="text-align:center;font-size:22px;font-weight:700">
+      <input id="em-inicio" inputmode="numeric" placeholder="0:00" style="text-align:center;font-family:var(--cond);font-size:26px;font-weight:700">
       <button class="btn" onclick="ajustarInicio(5)" aria-label="Mais 5 segundos">+5s</button>
     </div>
-    <p class="muted small">Use 0:00 para tocar do começo. Para achar o ponto, toque a música do início, espere a parte rápida e use "Marcar onde está tocando".</p>
-    <div class="row" style="flex-wrap:wrap;margin-top:10px">
+    <p class="muted small" style="margin:0">Use 0:00 para tocar do começo. Para achar o ponto, toque a música do início, espere a parte rápida e use "Marcar onde está tocando".</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
       <button class="btn" onclick="ouvirMusica(0)">▶ Ouvir do começo</button>
-      <button class="btn" onclick="marcarAtual()">⏱ Marcar onde está tocando</button>
-      <button class="btn" onclick="ouvirMusica(null)">▶ Ouvir a partir do ponto</button>
+      <button class="btn" onclick="marcarAtual()">⏱ Marcar onde está</button>
+      <button class="btn" onclick="ouvirMusica(null)">▶ Ouvir do ponto</button>
       <button class="btn" onclick="spotify('/me/player/pause'+devQ(),{method:'PUT'}).catch(()=>{})">⏸ Pausar</button>
     </div>
     <div class="status" id="em-status"></div>
-    <button class="btn-main" style="width:100%;margin:22px 0 0" onclick="salvarMusicaTela()">Salvar</button>
   </div>
+  <button class="btn-main" onclick="salvarMusicaTela()">Salvar</button>
 </section>
 
 <style>
-  .mus .ini{font-size:12px;color:var(--amarelo)}
-  .mus{display:grid;grid-template-columns:minmax(0,1fr) 54px 112px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .mus .ini{font-size:12px;color:var(--acc-txt)}
+  .mus{display:grid;grid-template-columns:minmax(0,1fr) 50px 118px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line2)}
+  .mus:first-child{border-top:0}
   .mus b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mus .a{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mus .bpm{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
-  .mus .bpm small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
-  .mus select{padding:8px 6px;font-size:14px}
-  .chip{padding:8px 12px;border-radius:20px;border:1px solid var(--line);background:#151515;font-size:14px}
-  .chip.on{background:#fff;color:#000}
+  .mus .bpm{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--cond);font-weight:700;font-size:20px}
+  .mus .bpm small{display:block;font-family:Inter,sans-serif;font-weight:400;font-size:11px;color:var(--mut)}
+  .mus select{padding:8px 6px;font-size:14px;min-height:40px}
+  .chip{padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;min-height:40px}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 </style>
 
-<div class="toast" id="toast"></div>
-
+<div class="toast" id="toast" role="status"></div>
 <script>
 /* ---------- armazenamento (com fallback em memória) ---------- */
 const mem = {};
@@ -352,17 +435,37 @@ const fmtNum = (n, casas=1) => (Number.isInteger(n) ? String(n) : n.toFixed(casa
 const fmtVel = v => fmtNum(velMax(v)) + ' km/h';
 const falaVel = v => fmtNum(velMax(v)) + ' quilômetros por hora';
 let atual = null, editando = null;   // atual = treino escolhido (id do catálogo)
-let durSel = null;                  // duração escolhida (10, 15 ou 25)
-let som = store.get('som', true);
+let durSel = store.get('dur_sel', 15);   // duração escolhida (10, 15 ou 25)
+let nivelSel = store.get('nivel_sel', null);
+let som = store.get('som', true);          // bipes
+let voltarDe = 'home';                     // de onde se abriu a lista de músicas
+/* preenchimento (fundo) de cada esforço: barras, faixa do treino, etiquetas */
+const FILL = { facil:'#4A90C2', moderado:'#2E9C8F', moderado_alto:'#E3A21A', forte:'#EE7A2B', maximo:'#D63A22' };
+const ICO_SOM_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>';
+const ICO_SOM_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+const ICO_PAUSA = '<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.5"/><rect x="14" y="4" width="4" height="16" rx="1.5"/></svg>';
+const ICO_PLAY = '<svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
+/* texto escuro ou claro, conforme o fundo (cores de nível vêm do banco) */
+function corTexto(hex){
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex||'')); if(!m) return 'var(--ink)';
+  const [r,g,b] = [0,2,4].map(i => { const c = parseInt(m[1].substr(i,2),16)/255; return c <= .03928 ? c/12.92 : ((c+.055)/1.055)**2.4; });
+  const L = .2126*r + .7152*g + .0722*b;
+  return (L + .05) / (0.011 + .05) >= (1.05) / (L + .05) ? 'var(--ink)' : '#FFFFFF';
+}
+/* gráfico em degraus: largura = duração, altura = velocidade */
+function barrasPerfil(segs, opac){
+  const max = Math.max(...segs.map(x => velMax(x.vel) || 0), 1);
+  return segs.map((x,i) => `<i data-i="${i}" style="flex:${x.dur} 1 0;height:${Math.max(8, Math.round((velMax(x.vel)||0)/max*100))}%;background:${FILL[x.nivel]};opacity:${opac ? opac(i) : 1}"></i>`).join('');
+}
 
 /* ---------- navegação ---------- */
 function go(s){
+  const antes = document.querySelector('.screen.on');
+  if(s==='musicas' && antes && antes.id !== 's-musica' && antes.id !== 's-musicas') voltarDe = antes.id.slice(2);
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));
   document.getElementById('s-'+s).classList.add('on');
   window.scrollTo(0,0);
   if(s==='home') renderHome();
-  if(s==='tempos') renderTempos();
-  if(s==='niveis') renderNiveis();
   if(s==='params') renderParams();
   if(s==='config') renderConfig();
   if(s==='musicas') renderMusicas();
@@ -563,7 +666,7 @@ async function carregarCatalogo(avisar){
     if(avisar) st.innerHTML = '<span class="ok">atualizado</span>';
   }catch(e){ if(avisar) st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
   const ativa = document.querySelector('.screen.on');
-  if(ativa){ const id = ativa.id.slice(2); if(['home','tempos','niveis','params'].includes(id)) go(id); }
+  if(ativa){ const id = ativa.id.slice(2); if(['home','params','config'].includes(id)) go(id); }
 }
 const velDe = (nivel, esf) => {
   const v = catalogo && catalogo.velocidades.find(x => x.nivel === nivel && x.esforco === esf);
@@ -583,52 +686,74 @@ function situacao(t){
   return { ok: !msgs.length, msgs, tot };
 }
 
-/* ---------- home ---------- */
+/* ---------- início: duração + nível ---------- */
 function renderHome(){
+  document.getElementById('h-duracoes').innerHTML = [10, 15, 25].map(d =>
+    `<button role="radio" aria-checked="${d===durSel}" onclick="escolherDur(${d})"><span class="cond" style="font-weight:700;font-size:28px">${d}</span> <span style="font-size:13px">min</span></button>`).join('');
   const h = document.getElementById('h-cat');
-  if(!catalogo){ h.textContent = 'catálogo ainda não carregado'; }
-  else{
-    const prontos = catalogo.treinos.filter(t => situacao(t).ok).length;
-    h.textContent = `10', 15' e 25' · ${prontos} de ${catalogo.treinos.length} treinos prontos`;
+  const lista = document.getElementById('h-niveis');
+  if(!catalogo){
+    h.textContent = '';
+    lista.innerHTML = '<div class="card"><b>Catálogo não carregado</b><span class="muted small">Confira a chave de acesso em Configurações e toque em "Atualizar do banco".</span></div>';
+  } else {
+    const ts = catalogo.treinos.filter(t => t.duracao_min === durSel);
+    h.textContent = `${ts.filter(t => situacao(t).ok).length} de ${ts.length} prontos`;
+    lista.innerHTML = ts.map(t => {
+      const n = nivelInfo(t.nivel), sit = situacao(t);
+      if(!sit.ok) return `<div class="nv-item vazio">
+          <span class="nv-badge" style="background:#E7E2D8;color:var(--mut)">${t.nivel}</span>
+          <span class="nv-txt"><b class="muted">${esc(n.nome)}</b><span class="muted small">${t.etapas.length ? 'Etapas ou velocidades incompletas' : 'Etapas ainda não cadastradas'}</span></span>
+          <button class="btn" style="border:0;color:var(--acc-txt);padding:10px 4px" onclick="atual='${t.id}';abrirEditor()">Cadastrar</button></div>`;
+      const segs = segsDe(t), prev = calcularResumo({ segs, total:sit.tot }, sit.tot);
+      const sel = t.nivel === nivelSel;
+      return `<button class="nv-item" style="border-color:${sel ? 'var(--ink)' : 'var(--card)'}" onclick="escolherNivel(${t.nivel},'${t.id}')">
+          <span class="nv-badge" style="background:${esc(n.cor)};color:${corTexto(n.cor)}">${t.nivel}</span>
+          <span class="nv-txt"><b>${esc(n.nome)}</b><span class="muted small">${prev.km.toFixed(2).replace('.', ',')} km · média ${prev.media.toFixed(1).replace('.', ',')} km/h</span></span>
+          <span class="spark perfil" aria-hidden="true">${barrasPerfil(segs)}</span></button>`;
+    }).join('');
   }
-  const sp = store.get('sp_tokens', null), pls = store.get('sp_playlists', {});
-  const n = Object.keys(pls).filter(k=>pls[k]).length;
-  const det = modo()==='bpm' ? `${(store.get('musicas', [])||[]).length} músicas com BPM` : `${n}/3 playlists escolhidas`;
-  document.getElementById('spot-resumo').innerHTML = sp
-    ? `Spotify conectado · ${det}. <a href="#" onclick="go('config');return false" style="color:var(--amarelo)">Ajustar</a>`
-    : `Spotify não conectado. <a href="#" onclick="go('config');return false" style="color:var(--amarelo)">Configurar</a>`;
+  const u = store.get('ultimo', null);
+  document.getElementById('h-ultimo').innerHTML = u ? `<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--ink);color:#fff">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+      <span style="flex:1;font-size:14px;line-height:1.35">Último treino: <b>${esc(u.nome)}</b><br><span style="color:#C9CCD3">${u.km} km · média ${u.media} km/h · ${esc(u.data)}</span></span></div>` : '';
+  const sp = store.get('sp_tokens', null);
+  document.getElementById('spot-resumo').innerHTML = sp ? '' :
+    `Spotify não conectado. <a href="#" onclick="go('config');return false" style="color:var(--acc-txt)">Conectar</a>`;
 }
-function renderTempos(){
-  document.getElementById('tp-lista').innerHTML = [10, 15, 25]
-    .map(d => `<button class="tile" onclick="durSel=${d};go('niveis')"><b>${d}'</b><span>MINUTOS</span></button>`).join('');
-}
-function renderNiveis(){
-  document.getElementById('nv-titulo').textContent = `HIT ${durSel}'`;
-  const ts = catalogo ? catalogo.treinos.filter(t => t.duracao_min === durSel) : [];
-  document.getElementById('nv-lista').innerHTML = ts.map(t => {
-    const n = nivelInfo(t.nivel), ok = situacao(t).ok;
-    return `<button class="nivel-item ${ok?'':'vazio'}" onclick="abrir('${t.id}')">
-      <span class="nv" style="background:${esc(n.cor)}"><small>Nível</small><b>${t.nivel}</b></span>
-      <span class="nm"><span>${esc(n.nome)}</span><span>›</span></span></button>`;
-  }).join('') || '<p class="muted">Catálogo não carregado. Volte e toque em "Atualizar do banco".</p>';
-}
+function escolherDur(d){ durSel = d; store.set('dur_sel', d); renderHome(); }
+function escolherNivel(n, id){ nivelSel = n; store.set('nivel_sel', n); abrir(id); }
+
 function abrir(id){
   const t = treinoPorId(id); if(!t) return;
   atual = id;
-  document.getElementById('r-titulo').textContent = t.nome;
-  const pls = store.get('sp_playlists', {}), cont = contagemNiveis(), porBpm = modo()==='bpm';
+  const n = nivelInfo(t.nivel);
+  document.getElementById('r-sub').textContent = `HIT ${t.duracao_min} min`;
+  document.getElementById('r-titulo').textContent = `Nível ${t.nivel} · ${n.nome}`;
+  const segs = segsDe(t), sit = situacao(t);
+  const prev = calcularResumo({ segs, total:sit.tot }, sit.tot);
+  const est = (v, r) => `<div class="stat"><b>${v}</b><span>${r}</span></div>`;
+  document.getElementById('r-stats').innerHTML = est(mmss(sit.tot), 'duração') +
+    est(sit.ok ? prev.km.toFixed(2).replace('.', ',') + '<span style="display:inline;font-size:16px;color:inherit"> km</span>' : '–', 'distância prevista') +
+    est(sit.ok ? prev.media.toFixed(1).replace('.', ',') : '–', 'média km/h');
+  document.getElementById('r-perfil').innerHTML = segs.length ? barrasPerfil(segs) : '';
+  const tot = Math.max(sit.tot, 60), marcas = [0, 1/3, 2/3, 1].map(f => Math.round(tot*f/60) + "'");
+  document.getElementById('r-eixo').innerHTML = marcas.map(m => `<span>${m}</span>`).join('');
+  const usados = ORDEM_ESF.filter(k => segs.some(x => x.nivel === k));
+  document.getElementById('r-legenda').innerHTML = usados.map(k => { const v = velDe(t.nivel, k);
+    return `<span style="display:flex;align-items:center;gap:6px;font-size:13px"><span style="width:10px;height:10px;border-radius:3px;background:${FILL[k]}"></span>${NIVEIS[k]} <b>${v != null ? fmtNum(v) : '?'}</b></span>`; }).join('');
   let ac = 0;
-  document.getElementById('r-tabela').innerHTML = segsDe(t).map(s=>{
-    const a = ac; ac += s.dur;
-    const g = grupo(s.nivel);
-    const pl = porBpm ? (cont[g] ? `<span class="pl-tag">♪ ${NOME_GRUPO[g]} · ${cont[g]} músicas</span>` : '')
-                      : (pls[g] ? `<span class="pl-tag">♪ ${esc(pls[g].name)}</span>` : '');
-    return `<tr><td>${minLabel(a).replace("'","")}' - ${minLabel(ac)}</td><td>${s.vel != null ? fmtVel(s.vel) : '<span class="err">—</span>'}</td><td class="${s.nivel}">${NIVEIS[s.nivel]}${pl}</td></tr>`;
-  }).join('') || '<tr><td colspan="3" class="muted">Nenhuma etapa. Toque no lápis para cadastrar.</td></tr>';
-  const sit = situacao(t);
-  const prev = sit.ok ? calcularResumo({ segs:segsDe(t), total:sit.tot }, sit.tot) : null;
-  document.getElementById('r-prev').textContent = prev ? `Previsto: ${prev.km.toFixed(2).replace('.', ',')} km · média ${prev.media.toFixed(1).replace('.', ',')} km/h` : '';
-  document.getElementById('r-aviso').innerHTML = sit.ok ? (t.observacao ? `<span class="muted">${esc(t.observacao)}</span>` : '') : `<span class="err">${esc(sit.msgs.join('; '))}.</span>`;
+  document.getElementById('r-tabela').innerHTML = segs.map(x => {
+    const a = ac; ac += x.dur;
+    return `<li><span class="muted" style="font-variant-numeric:tabular-nums">${minLabel(a).replace("'","")}' – ${minLabel(ac)}</span>
+      <span style="display:flex;align-items:center;gap:8px"><span class="cor" style="background:${FILL[x.nivel]}"></span>${NIVEIS[x.nivel]}</span>
+      <span class="vel">${x.vel != null ? fmtNum(x.vel) : '<span class="err">?</span>'} <span class="muted" style="font-family:Inter,sans-serif;font-weight:500;font-size:12px">km/h</span></span></li>`;
+  }).join('') || '<li><span class="muted" style="grid-column:1/-1">Nenhuma etapa. Toque no lápis para cadastrar.</span></li>';
+  const cont = contagemNiveis(), pls = store.get('sp_playlists', {});
+  const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  document.getElementById('r-prev').innerHTML = modo()==='bpm'
+    ? `${ico}<span>Músicas por ritmo: ${cont.facil} fáceis · ${cont.moderado} moderadas · ${cont.maximo} rápidas</span>`
+    : `${ico}<span>Três playlists: ${['facil','moderado','maximo'].filter(k => pls[k]).length} de 3 escolhidas</span>`;
+  document.getElementById('r-aviso').innerHTML = sit.ok ? (t.observacao ? `<span class="muted">${esc(t.observacao)}</span>` : '') : `<span class="err">${esc(sit.msgs.join('; '))}. Toque no lápis para completar.</span>`;
   document.getElementById('r-ir').style.display = sit.ok ? '' : 'none';
   go('resumo');
 }
@@ -684,7 +809,7 @@ function renderParams(){
   const g = document.getElementById('p-grid');
   if(!catalogo){ g.innerHTML = '<tr><td class="muted">Catálogo não carregado.</td></tr>'; return; }
   g.innerHTML = '<tr><th></th>' + ORDEM_ESF.map(k => `<th class="${k}">${NIVEIS[k]}</th>`).join('') + '</tr>' +
-    catalogo.niveis.map(n => '<tr><td class="nvh" style="background:' + esc(n.cor) + '">' + n.nivel + '</td>' +
+    catalogo.niveis.map(n => '<tr><td class="nvh" style="background:' + esc(n.cor) + ';color:' + corTexto(n.cor) + '">' + n.nivel + '</td>' +
       ORDEM_ESF.map(k => { const v = velDe(n.nivel, k);
         return `<td><input inputmode="decimal" value="${v != null ? fmtNum(v) : ''}" placeholder="–" onchange="salvarParam(${n.nivel},'${k}',this)" aria-label="Nível ${n.nivel}, ${NIVEIS[k]}"></td>`; }).join('') + '</tr>').join('');
 }
@@ -713,11 +838,13 @@ async function iniciar(){
   const tc = treinoPorId(atual); if(!tc || !situacao(tc).ok) return;
   const t = { nome:tc.nome, segs:segsDe(tc) };
   run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:Date.now()+CONTAGEM*1000, pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1, contAvisado:null };
-  document.getElementById('t-titulo').textContent = t.nome;
-  document.getElementById('t-bars').innerHTML = t.segs.map(s=>`<i style="height:${ALTURA[s.nivel]}%"></i>`).join('');
-  document.getElementById('som-btn').textContent = som ? '🔊' : '🔇';
-  document.getElementById('s-treino').classList.remove('paused');
-  document.getElementById('t-hint').textContent = 'toque no círculo para pausar';
+  run.nome = t.nome;
+  document.getElementById('t-titulo').textContent = `HIT ${tc.duracao_min} min · Nível ${tc.nivel}`;
+  document.getElementById('t-bars').innerHTML = barrasPerfil(t.segs, () => .35);
+  document.getElementById('som-btn').innerHTML = som ? ICO_SOM_ON : ICO_SOM_OFF;
+  document.getElementById('t-pausa').innerHTML = ICO_PAUSA;
+  document.getElementById('t-hint').textContent = 'Restam nesta etapa';
+  pintarEtapa(t.segs[0], 0, t.segs.length);
   go('treino');
   desbloquearAudio();
   pedirWakeLock();
@@ -768,11 +895,8 @@ function atualizar(){
     if(idx>0) bip(880, .25);
     // se a troca já foi feita (ou adiada) na antecipação, não troca de novo
     if((!anterior || grupo(anterior.nivel) !== grupo(s.nivel)) && run.antecipado !== idx) tocarNivel(s.nivel);
-    const prox = run.segs[idx+1];
-    document.getElementById('t-vel').textContent = fmtVel(s.vel);
-    document.getElementById('t-vel').className = 'vel';
-    document.getElementById('t-prox').textContent = prox ? 'próxima '+fmtVel(prox.vel) : 'última etapa';
-    document.querySelectorAll('#t-bars i').forEach((b,i)=>{ b.className = i<idx ? 'done' : (i===idx ? 'now' : ''); });
+    pintarEtapa(s, idx, run.segs.length);
+    document.querySelectorAll('#t-bars i').forEach((b,i)=>{ b.style.opacity = i <= idx ? 1 : .35; });
   }
   const proxSeg = run.segs[idx+1];
   const antecedencia = modo()==='bpm' ? Math.max(3000, prerollMs()) : 3000;
@@ -790,8 +914,8 @@ function atualizar(){
       // enquanto a voz fala, não bipa por cima
       if(!(window.speechSynthesis && speechSynthesis.speaking)) bip(660, .12);
     }
-    proxEl.innerHTML = `próxima <b style="color:var(--amarelo)">${fmtVel(proxSeg.vel)}</b> em <b style="color:var(--amarelo);font-variant-numeric:tabular-nums">${rs}</b>`;
-  }
+    cartaoProxima(proxSeg, rs);
+  } else if(run.cartao !== idx){ run.cartao = idx; cartaoProxima(proxSeg, null); }
   // Antecipação: perto da mudança de esforço, começa a música do próximo nível
   // de modo que o trecho marcado entre junto com a nova velocidade.
   if(proxSeg && grupo(proxSeg.nivel) !== grupo(s.nivel) && resta*1000 <= antecedencia && run.antecipado !== idx+1){
@@ -811,10 +935,34 @@ function atualizar(){
     tocarNivel(proxSeg && run.antecipado === idx+1 ? proxSeg.nivel : s.nivel);
   }
   vigiarFaixa();
-  document.getElementById('t-tempo').textContent = mmss(resta);
-  document.getElementById('ring-prog').style.strokeDashoffset = 596.9*(1 - noSeg/s.dur);
-  document.getElementById('t-total').textContent = 'Total '+mmss(el)+' / '+mmss(run.total);
+  document.getElementById('t-tempo').textContent = mmss(resta).replace(/^0(\d):/, '$1:');
+  const pct = Math.min(100, noSeg/s.dur*100);
+  document.getElementById('ring-prog').style.width = pct + '%';
+  document.getElementById('t-prog').setAttribute('aria-valuenow', Math.round(pct));
+  document.getElementById('t-marca').style.left = `calc(${(el/run.total*100).toFixed(2)}% - 1px)`;
+  const km = calcularResumo(run, el).km;
+  document.getElementById('t-total').innerHTML = `<span><b style="color:var(--ink)">${mmss(el)}</b> de ${mmss(run.total)}</span><span><b style="color:var(--ink)">${km.toFixed(2).replace('.', ',')} km</b> percorridos</span>`;
 }
+
+/* faixa colorida do esforço atual */
+function pintarEtapa(s, idx, total){
+  document.getElementById('t-band').style.background = FILL[s.nivel];
+  document.getElementById('t-vel').textContent = fmtNum(velMax(s.vel));
+  document.getElementById('t-pill').textContent = `${NIVEIS[s.nivel]} · etapa ${idx+1} de ${total}`;
+}
+/* cartão "A seguir": contagem no círculo durante a antecedência da troca */
+function cartaoProxima(p, rs){
+  const el = document.getElementById('t-prox');
+  if(!p){ el.innerHTML = `<span style="flex:1;font-size:15px;font-weight:600">Última etapa: segure até o fim!</span>`; return; }
+  const circ = rs != null
+    ? `<span class="cond" style="width:52px;height:52px;flex:none;border-radius:26px;border:3px solid ${FILL[p.nivel]};display:grid;place-items:center;font-weight:800;font-size:28px">${rs}</span>`
+    : `<span style="width:52px;height:52px;flex:none;border-radius:26px;border:3px solid #3A3E47;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`;
+  el.innerHTML = `${circ}<span style="flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:14px;line-height:1.35">
+      <span>A seguir <b style="font-size:17px">${fmtVel(p.vel)}</b></span>
+      <span style="display:flex;align-items:center;gap:8px;color:#C9CCD3"><span class="chip-esf" style="background:${FILL[p.nivel]}">${NIVEIS[p.nivel]}</span>${p.dur % 60 === 0 ? (p.dur/60) + (p.dur === 60 ? ' minuto' : ' minutos') : mmss(p.dur)}</span></span>`;
+}
+/* pula para outra música do mesmo ritmo */
+function pularMusica(){ if(run && run.idx >= 0) tocarNivel(run.esforcoEsperado || run.segs[run.idx].nivel); }
 
 function togglePausa(){
   if(!run) return;
@@ -822,13 +970,15 @@ function togglePausa(){
   if(run.pausadoEm){
     run.acumuladoPausa += Date.now() - run.pausadoEm; run.pausadoEm = null;
     if(faixa && faixa.restante != null){ faixa.fimPrevisto = Date.now() + faixa.restante; faixa.restante = null; }
-    tela.classList.remove('paused'); document.getElementById('t-hint').textContent = 'toque no círculo para pausar';
+    tela.classList.remove('paused'); document.getElementById('t-hint').textContent = 'Restam nesta etapa';
+    document.getElementById('t-pausa').innerHTML = ICO_PAUSA; document.getElementById('t-pausa').setAttribute('aria-label', 'Pausar treino');
     spotify('/me/player/play'+devQ(), {method:'PUT'}).catch(()=>{});
     pedirWakeLock();
   } else {
     run.pausadoEm = Date.now();
     if(faixa){ faixa.restante = faixa.fimPrevisto - Date.now(); faixa.fimPrevisto = Infinity; }
-    tela.classList.add('paused'); document.getElementById('t-hint').textContent = 'pausado · toque para continuar';
+    tela.classList.add('paused'); document.getElementById('t-hint').textContent = 'Pausado';
+    document.getElementById('t-pausa').innerHTML = ICO_PLAY; document.getElementById('t-pausa').setAttribute('aria-label', 'Continuar treino');
     spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
   }
 }
@@ -844,16 +994,30 @@ function calcularResumo(r, el){
     porEsforco[s.nivel] = (porEsforco[s.nivel] || 0) + t;
     ac += s.dur;
   }
-  return { tempo: feito, km, media: feito > 0 ? km / (feito/3600) : 0, porEsforco, completo: feito >= r.total };
+  const feitos = r.segs.filter((s, i) => r.segs.slice(0, i).reduce((a, x) => a + x.dur, 0) < feito);
+  const maxima = Math.max(0, ...feitos.map(s => velMax(s.vel) || 0));
+  return { tempo: feito, km, media: feito > 0 ? km / (feito/3600) : 0, porEsforco, completo: feito >= r.total, maxima, etapasFeitas: feitos.length };
 }
-function mostrarResumo(res){
+function mostrarResumo(res, segs, nome){
   const tela = document.getElementById('t-resumo');
-  document.getElementById('rs-titulo').textContent = res.completo ? 'Treino concluído!' : 'Treino encerrado antes do fim';
+  const tc = treinoPorId(atual);
+  document.getElementById('rs-titulo').textContent = res.completo ? 'Treino concluído' : 'Treino encerrado';
+  document.getElementById('rs-sub').textContent = tc ? `HIT ${tc.duracao_min} min · Nível ${tc.nivel} · ${nivelInfo(tc.nivel).nome}` : '';
   document.getElementById('rs-km').textContent = res.km.toFixed(2).replace('.', ',');
   document.getElementById('rs-media').textContent = res.media.toFixed(1).replace('.', ',');
+  document.getElementById('rs-max').textContent = fmtNum(res.maxima);
   document.getElementById('rs-tempo').textContent = mmss(res.tempo);
-  document.getElementById('rs-esforco').innerHTML = Object.entries(res.porEsforco).filter(([,t]) => t > 0)
-    .map(([n,t]) => `<span class="${n}">${NIVEIS[n] || n} ${mmss(t)}</span>`).join(' · ');
+  const usados = ORDEM_ESF.filter(k => res.porEsforco[k] > 0);
+  document.getElementById('rs-barra').innerHTML = usados.map(k => `<span style="flex:${res.porEsforco[k]} 1 0;background:${FILL[k]}"></span>`).join('');
+  document.getElementById('rs-esforco').innerHTML = usados.map(k => `<span style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="width:10px;height:10px;border-radius:3px;background:${FILL[k]};flex:none"></span><span style="flex:1;color:#C9CCD3">${NIVEIS[k]}</span><b>${mmss(res.porEsforco[k])}</b></span>`).join('');
+  if(segs){
+    document.getElementById('rs-perfil').innerHTML = barrasPerfil(segs, i => i < res.etapasFeitas ? 1 : .25);
+    document.getElementById('rs-etapas').textContent = `${res.etapasFeitas} de ${segs.length} etapas`;
+  }
+  if(res.tempo >= 60 && nome){
+    const d = new Date();
+    store.set('ultimo', { nome, km: res.km.toFixed(2).replace('.', ','), media: res.media.toFixed(1).replace('.', ','), data: d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }) });
+  }
   tela.style.display = 'flex';
 }
 function fecharResumo(){ document.getElementById('t-resumo').style.display = 'none'; abrir(atual); }
@@ -863,23 +1027,22 @@ function parar(perguntar){
   if(perguntar && !confirm('Encerrar o treino?')) return;
   const el = decorrido();
   const res = el > 0 ? calcularResumo(run, el) : null;
+  const segs = run.segs, nome = run.nome;
   clearInterval(run.tick); run = null; faixa = null;
   document.getElementById('t-contagem').style.display = 'none';
   try{ wakeLock && wakeLock.release(); }catch(e){}
   spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
-  if(res && res.tempo >= 1) mostrarResumo(res); else abrir(atual);
+  if(res && res.tempo >= 1) mostrarResumo(res, segs, nome); else abrir(atual);
 }
 function fim(){
   const res = calcularResumo(run, run.total);
   bip(988,.5);
   falar(`Treino concluído. Você percorreu ${res.km.toFixed(2).replace('.', ',')} quilômetros, com média de ${res.media.toFixed(1).replace('.', ',')} quilômetros por hora. Parabéns!`);
+  const segs = run.segs, nome = run.nome;
   clearInterval(run.tick); run = null; faixa = null;
-  mostrarResumo(res);
+  mostrarResumo(res, segs, nome);
   try{ wakeLock && wakeLock.release(); }catch(e){}
-  document.getElementById('t-tempo').textContent = '00:00';
-  document.getElementById('t-vel').textContent = 'Concluído!';
-  document.getElementById('t-prox').textContent = '';
-  document.querySelectorAll('#t-bars i').forEach(b=>b.className='done');
+  document.getElementById('t-tempo').textContent = '0:00';
   spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
 }
 
@@ -892,10 +1055,14 @@ function bip(freq, dur){
     g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+dur); o.start(); o.stop(actx.currentTime+dur); }catch(e){}
 }
 function falar(txt){
-  if(!som || !('speechSynthesis' in window)) return;
+  if(!som || !store.get('voz', true) || !('speechSynthesis' in window)) return;
   try{ const u = new SpeechSynthesisUtterance(txt); u.lang='pt-BR'; u.rate=1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 }
-function toggleSom(){ som = !som; store.set('som', som); document.getElementById('som-btn').textContent = som ? '🔊' : '🔇'; }
+function toggleSom(){
+  som = !som; store.set('som', som);
+  const b = document.getElementById('som-btn');
+  b.innerHTML = som ? ICO_SOM_ON : ICO_SOM_OFF; b.setAttribute('aria-label', som ? 'Sons ligados' : 'Sons desligados');
+}
 
 /* ---------- Spotify (OAuth PKCE, sem servidor) ---------- */
 const SCOPES = 'user-modify-playback-state user-read-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
@@ -1003,6 +1170,7 @@ async function prepararDispositivo(){
         await new Promise(r => setTimeout(r, 900));
       }
       txt.innerHTML = `<span class="muted">Tocando em: ${esc(d.name)}</span>`;
+      const ap = document.getElementById('c-aparelho'); if(ap) ap.innerHTML = `<span class="muted">Tocando em</span> <b>${esc(d.name)}</b>`;
     }
     else txt.innerHTML = AVISO_SPOTIFY;
   }catch(e){ txt.innerHTML = `<span class="err">Spotify: ${esc(e.message)}</span>`; }
@@ -1010,7 +1178,7 @@ async function prepararDispositivo(){
 
 let tocadas = new Set(), ultimaTocada = null;
 let nivelPendente = null;
-const AVISO_SPOTIFY = '<span class="err">O Spotify não está ativo no celular.</span> <a href="spotify:" style="color:var(--amarelo)">Abrir o Spotify</a><span class="muted">, dê play em qualquer música e volte: o app assume a partir daí.</span>';
+const AVISO_SPOTIFY = '<span class="err">O Spotify não está ativo no celular.</span> <a href="spotify:" style="color:var(--acc-txt)">Abrir o Spotify</a><span class="muted">, dê play em qualquer música e volte: o app assume a partir daí.</span>';
 // ao voltar do app do Spotify, tenta de novo a música que ficou pendente
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'visible' && run && nivelPendente){
@@ -1135,9 +1303,10 @@ async function mostrarFaixa(j, m){
     if(m === undefined) m = (store.get('musicas', []) || []).find(x => x.spotify_id === j.item.id);
     const artistas = (j.item.artists||[]).map(a=>a.name).join(', ');
     const g = m ? nivelDe(m) : null;
-    const info = m ? `${m.bpm != null ? Math.round(m.bpm) + ' BPM · ' : ''}<span class="${g || ''}">${g ? NOME_GRUPO[g] : 'sem classificação'}</span>${m.nivel_manual ? ' (manual)' : ''}`
-                   : '<span class="err">fora da lista sincronizada</span>';
-    document.getElementById('t-musica-txt').innerHTML = `<b class="${g || ''}">${esc(j.item.name)}</b><span class="muted">${esc(artistas)} · ${info}</span>`;
+    const chip = (t, bg, cor) => `<span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:${bg};color:${cor}">${t}</span>`;
+    const info = m ? (m.bpm != null ? chip(Math.round(m.bpm) + ' BPM', 'var(--bg)', 'var(--ink)') : '') + (g ? chip(NOME_GRUPO[g] + (m.nivel_manual ? ' · manual' : ''), FILL[g], 'var(--clara)') : chip('sem classificação', 'var(--bg)', 'var(--mut)'))
+                   : chip('fora da lista sincronizada', '#FBE3DE', '#9E2A16');
+    document.getElementById('t-musica-txt').innerHTML = `<b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(j.item.name)}</b><span class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(artistas)}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${info}</span>`;
   }catch(e){}
 }
 async function testar(){
@@ -1160,17 +1329,28 @@ function renderConfig(){
   const selModo = document.getElementById('c-modo');
   selModo.value = modo();
   const mostrarModo = () => {
-    document.getElementById('card-bpm').style.display = selModo.value==='bpm' ? '' : 'none';
-    document.getElementById('card-pls').style.display = selModo.value==='bpm' ? 'none' : '';
+    document.getElementById('card-bpm').style.display = selModo.value==='bpm' ? 'flex' : 'none';
+    document.getElementById('card-pls').style.display = selModo.value==='bpm' ? 'none' : 'flex';
   };
-  selModo.onchange = () => { store.set('modo', selModo.value); mostrarModo(); };
-  mostrarModo();
+  const ctl = document.getElementById('c-modo-ctl');
+  const marcarModo = () => ctl.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === selModo.value)));
+  ctl.querySelectorAll('button').forEach(b => b.onclick = () => { selModo.value = b.dataset.v; store.set('modo', b.dataset.v); marcarModo(); mostrarModo(); });
+  document.getElementById('card-bpm').style.flexDirection = document.getElementById('card-pls').style.flexDirection = 'column';
+  marcarModo(); mostrarModo();
+  // barra de ritmos da playlist
+  const cn = contagemNiveis(), totM = cn.facil + cn.moderado + cn.maximo;
+  document.getElementById('c-ritmos-barra').innerHTML = totM ? ['facil','moderado','maximo'].map(k => `<span style="flex:${cn[k]} 1 0;background:${FILL[k]}"></span>`).join('') : '';
+  document.getElementById('c-ritmos').innerHTML = totM ? ['facil','moderado','maximo'].map(k => `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${FILL[k]}"></span> ${NOME_GRUPO[k]} ${cn[k]}</span>`).join('') + (cn.sem ? `<span class="muted">sem BPM ${cn.sem}</span>` : '')
+    : '<span class="muted">Sincronize a playlist para ver os ritmos.</span>';
   const unica = document.getElementById('c-pl-unica'), plAtual = store.get('bpm_playlist', '');
   unica.innerHTML = '<option value="">— escolher —</option>' + lista.map(p=>`<option value="${p.id}" ${p.id===plAtual?'selected':''}>${esc(p.name)} (${p.total})</option>`).join('');
   unica.onchange = () => { store.set('bpm_playlist', unica.value); store.set('musicas', []); };
   const c = cfgBpm(), fa = document.getElementById('c-facil-ate'), ma = document.getElementById('c-mod-ate'), db = document.getElementById('c-dobrar');
   const pr = document.getElementById('c-preroll'), fd = document.getElementById('c-fade');
-  fa.value = c.facilAte; ma.value = c.moderadoAte; db.checked = c.dobrar; pr.value = c.preroll; fd.checked = c.fade;
+  fa.value = c.facilAte; ma.value = c.moderadoAte; db.checked = c.dobrar; pr.value = Math.max(3, c.preroll); fd.checked = c.fade;
+  const prV = document.getElementById('c-preroll-v'); prV.textContent = pr.value + ' s';
+  pr.oninput = () => { prV.textContent = pr.value + ' s'; };
+  const vz = document.getElementById('c-voz'); vz.checked = store.get('voz', true); vz.onchange = () => store.set('voz', vz.checked);
   const salvarBpm = () => { store.set('bpm_cfg', { facilAte:+fa.value || 110, moderadoAte:+ma.value || 125,
     dobrar:db.checked, preroll:Math.max(0, Math.min(30, parseInt(pr.value, 10) || 0)), fade:fd.checked });
     ma.value = cfgBpm().moderadoAte; };
@@ -1188,8 +1368,9 @@ function renderConfig(){
     try{ await n8n('esteira-catalogo').then(c => { catalogo = c; store.set('catalogo', c); }); st.innerHTML = '<span class="ok">Chave aceita: catálogo carregado.</span>'; }
     catch(e){ st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
   };
-  const st = document.getElementById('c-status');
-  if(!st.innerHTML) st.innerHTML = store.get('sp_tokens', null) ? '<span class="ok">Conectado</span>' : '<span class="muted">Não conectado</span>';
+  const conectado = !!store.get('sp_tokens', null), temChave = !!store.get('n8n_chave', '');
+  const eb = document.getElementById('c-est-banco'); eb.textContent = !temChave ? 'Sem chave' : (catalogo ? 'Conectado' : 'Sem resposta'); eb.classList.toggle('on', temChave && !!catalogo);
+  const es = document.getElementById('c-est-spot'); es.textContent = conectado ? 'Conectado' : 'Desconectado'; es.classList.toggle('on', conectado);
   mostrarPendente();
 }
 
