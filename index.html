@@ -200,7 +200,7 @@
 
 <!-- CONFIG SPOTIFY -->
 <section class="screen" id="s-config">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Configurações</h1><span class="ico small muted">v16</span></header>
+  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Configurações</h1><span class="ico small muted">v18</span></header>
   <div class="wrap">
     <div class="card">
       <b>Acesso ao banco (n8n)</b>
@@ -248,10 +248,8 @@
       <div class="row" style="flex-wrap:wrap;gap:6px 10px">
         <span class="facil small" style="flex:none">Fácil até</span><input id="c-facil-ate" inputmode="numeric" style="width:64px">
         <span class="moderado small" style="flex:none">Moderado até</span><input id="c-mod-ate" inputmode="numeric" style="width:64px">
-        <span class="moderado_alto small" style="flex:none">Mod. Alto até</span><input id="c-ma-ate" inputmode="numeric" style="width:64px">
-        <span class="forte small" style="flex:none">Forte até</span><input id="c-fo-ate" inputmode="numeric" style="width:64px">
       </div>
-      <p class="muted small">Acima disso, Máximo. Se um esforço não tiver nenhuma música, o app usa as do esforço mais próximo.</p>
+      <p class="muted small">Acima disso, <b class="maximo">Rápida</b>: tocam nos esforços Moderado Alto, Forte e Máximo, sem troca de música entre eles.</p>
       <label class="row small" style="gap:10px;margin-top:6px"><input type="checkbox" id="c-dobrar" style="width:auto"> Contar em dobro BPM abaixo de 90 (músicas lentas no papel que soam rápidas)</label>
       <label class="lbl">Transições</label>
       <div class="row small"><span style="flex:none">Pré-rolagem</span><input id="c-preroll" inputmode="numeric" style="width:70px"><span class="muted" style="flex:none">segundos antes do ponto marcado</span></div>
@@ -262,7 +260,7 @@
       <p class="muted small">Crie no Spotify três playlists (ex.: "Corrida Fácil", "Corrida Moderado", "Corrida Máximo") e escolha abaixo. A cada mudança de esforço, o app começa uma música aleatória da playlist certa.</p>
       <label class="lbl facil">Fácil</label><select id="c-pl-facil"></select>
       <label class="lbl moderado">Moderado</label><select id="c-pl-moderado"></select>
-      <label class="lbl maximo">Máximo</label><select id="c-pl-maximo"></select>
+      <label class="lbl maximo">Rápida (Moderado Alto, Forte e Máximo)</label><select id="c-pl-maximo"></select>
     </div>
     <div class="card">
       <div class="row">
@@ -336,6 +334,10 @@ const store = {
 /* Classes de esforço (o nome NIVEIS ficou por compatibilidade com o resto do código) */
 const NIVEIS = { facil:'Fácil', moderado:'Moderado', moderado_alto:'Moderado Alto', forte:'Forte', maximo:'Máximo' };
 const ORDEM_ESF = ['facil','moderado','moderado_alto','forte','maximo'];
+/* Músicas: três ritmos. Moderado Alto, Forte e Máximo tocam o mesmo grupo (rápidas). */
+const GRUPOS = ['facil','moderado','maximo'];
+const NOME_GRUPO = { facil:'Fácil', moderado:'Moderado', maximo:'Rápida' };
+const grupo = e => ({ moderado_alto:'maximo', forte:'maximo' })[e] || e;
 const ALTURA = { facil:36, moderado:52, moderado_alto:68, forte:84, maximo:100 };
 document.documentElement.style.setProperty('--ma', '#ffc107');
 document.documentElement.style.setProperty('--fo', '#f28c28');
@@ -369,22 +371,19 @@ function go(s){
 /* ---------- modo BPM ---------- */
 const modo = () => store.get('modo', 'bpm');
 const cfgBpm = () => {
-  const c = Object.assign({ facilAte:110, moderadoAte:125, moderadoAltoAte:135, forteAte:145, dobrar:false, preroll:6, fade:true }, store.get('bpm_cfg', {}) || {});
-  // garante limites crescentes (configurações antigas tinham só dois)
+  const c = Object.assign({ facilAte:110, moderadoAte:125, dobrar:false, preroll:6, fade:true }, store.get('bpm_cfg', {}) || {});
   c.moderadoAte = Math.max(c.moderadoAte, c.facilAte + 1);
-  c.moderadoAltoAte = Math.max(c.moderadoAltoAte, c.moderadoAte + 1);
-  c.forteAte = Math.max(c.forteAte, c.moderadoAltoAte + 1);
   return c;
 };
 const prerollMs = () => Math.max(0, Math.min(30, +cfgBpm().preroll || 0)) * 1000;
 /* ponto real de partida: alguns segundos antes do ponto marcado, para a entrada no trecho forte soar natural */
 const partida = (m, antes) => (m && m.inicio_ms > 0) ? Math.max(0, m.inicio_ms - (antes ?? prerollMs())) : 0;
 function nivelDe(m){
-  if(m.nivel_manual) return m.nivel_manual;
+  if(m.nivel_manual) return grupo(m.nivel_manual);
   if(m.bpm == null) return null;
   const c = cfgBpm(); let b = +m.bpm;
   if(c.dobrar && b < 90) b *= 2;
-  return b <= c.facilAte ? 'facil' : b <= c.moderadoAte ? 'moderado' : b <= c.moderadoAltoAte ? 'moderado_alto' : b <= c.forteAte ? 'forte' : 'maximo';
+  return b <= c.facilAte ? 'facil' : b <= c.moderadoAte ? 'moderado' : 'maximo';
 }
 /* Valores padrão embutidos na página: valem em qualquer aparelho, sem precisar preencher.
    O que for digitado na configuração tem prioridade sobre eles. */
@@ -412,7 +411,7 @@ async function n8n(p, opts={}){
   return j;
 }
 function contagemNiveis(){
-  const ms = store.get('musicas', []) || [], c = { facil:0, moderado:0, moderado_alto:0, forte:0, maximo:0, sem:0 };
+  const ms = store.get('musicas', []) || [], c = { facil:0, moderado:0, maximo:0, sem:0 };
   ms.forEach(m => { const n = nivelDe(m); c[n || 'sem']++; });
   return c;
 }
@@ -445,7 +444,7 @@ async function sincronizar(){
     await carregarMusicas();
     const c = contagemNiveis();
     st.innerHTML = `<span class="ok">Pronto: ${tracks.length} músicas (${consultadas} consultadas agora, ${achadas} com BPM no Deezer).</span><br>
-      ${ORDEM_ESF.map(k => `<span class="${k}">${NIVEIS[k]} ${c[k]}</span>`).join(' · ')}${c.sem ? ` · <span class="muted">sem BPM ${c.sem}</span>` : ''}`;
+      ${GRUPOS.map(k => `<span class="${k}">${NOME_GRUPO[k]} ${c[k]}</span>`).join(' · ')}${c.sem ? ` · <span class="muted">sem BPM ${c.sem}</span>` : ''}`;
   }catch(e){ st.innerHTML = `<span class="err">Erro: ${esc(e.message)}</span>`; }
 }
 
@@ -462,14 +461,14 @@ async function carregarMusicas(mostrar){
 let filtroMus = 'todas';
 function renderMusicas(){
   const ms = store.get('musicas', []) || [], c = contagemNiveis();
-  const chips = [['todas','Todas '+ms.length], ...ORDEM_ESF.map(k => [k, NIVEIS[k]+' '+c[k]]), ['sem','Sem BPM '+c.sem]];
+  const chips = [['todas','Todas '+ms.length], ...GRUPOS.map(k => [k, NOME_GRUPO[k]+' '+c[k]]), ['sem','Sem BPM '+c.sem]];
   document.getElementById('m-filtros').innerHTML = chips.map(([k,l]) => `<button class="chip ${filtroMus===k?'on':''}" onclick="filtroMus='${k}';renderMusicas()">${l}</button>`).join('');
   const lista = ms.filter(m => filtroMus==='todas' || (nivelDe(m) || 'sem') === filtroMus)
                   .sort((a,b) => (a.bpm ?? 999) - (b.bpm ?? 999));
   document.getElementById('m-lista').innerHTML = lista.map(m => {
     const auto = m.nivel_manual ? null : nivelDe(m);
-    const ops = [['', 'Auto'+(auto ? ' · '+NIVEIS[auto] : '')], ...Object.entries(NIVEIS)]
-      .map(([k,l]) => `<option value="${k}" ${(m.nivel_manual||'')===k?'selected':''}>${l}</option>`).join('');
+    const ops = [['', 'Auto'+(auto ? ' · '+NOME_GRUPO[auto] : '')], ...Object.entries(NOME_GRUPO)]
+      .map(([k,l]) => `<option value="${k}" ${grupo(m.nivel_manual||'')===k?'selected':''}>${l}</option>`).join('');
     const n = nivelDe(m);
     const ini = m.inicio_ms > 0 ? `<div class="ini">▶ começa em ${mmssMs(m.inicio_ms)}</div>` : '';
     return `<div class="mus"><div onclick="abrirMusica('${esc(m.spotify_id)}')" style="cursor:pointer"><b class="${n||''}">${esc(m.nome)}</b><div class="a">${esc(m.artistas||'')}</div>${ini}</div>
@@ -506,8 +505,8 @@ function abrirMusica(id){
   document.getElementById('em-art').textContent = m.artistas || '';
   document.getElementById('em-bpm').innerHTML = m.bpm != null ? `<b>${Math.round(m.bpm)} BPM</b> <span class="muted small">(${esc(m.bpm_fonte||'')})</span>` : '<span class="muted">sem BPM</span>';
   const auto = (() => { const c = {...m, nivel_manual:null}; return nivelDe(c); })();
-  document.getElementById('em-nivel').innerHTML = [['', 'Auto'+(auto ? ' · '+NIVEIS[auto] : '')], ...Object.entries(NIVEIS)]
-    .map(([k,l]) => `<option value="${k}" ${(m.nivel_manual||'')===k?'selected':''}>${l}</option>`).join('');
+  document.getElementById('em-nivel').innerHTML = [['', 'Auto'+(auto ? ' · '+NOME_GRUPO[auto] : '')], ...Object.entries(NOME_GRUPO)]
+    .map(([k,l]) => `<option value="${k}" ${grupo(m.nivel_manual||'')===k?'selected':''}>${l}</option>`).join('');
   document.getElementById('em-inicio').value = mmssMs(m.inicio_ms || 0);
   document.getElementById('em-status').textContent = '';
   go('musica');
@@ -621,8 +620,9 @@ function abrir(id){
   let ac = 0;
   document.getElementById('r-tabela').innerHTML = segsDe(t).map(s=>{
     const a = ac; ac += s.dur;
-    const pl = porBpm ? (cont[s.nivel] ? `<span class="pl-tag">♪ ${cont[s.nivel]} músicas</span>` : '')
-                      : (pls[s.nivel] ? `<span class="pl-tag">♪ ${esc(pls[s.nivel].name)}</span>` : '');
+    const g = grupo(s.nivel);
+    const pl = porBpm ? (cont[g] ? `<span class="pl-tag">♪ ${NOME_GRUPO[g]} · ${cont[g]} músicas</span>` : '')
+                      : (pls[g] ? `<span class="pl-tag">♪ ${esc(pls[g].name)}</span>` : '');
     return `<tr><td>${minLabel(a).replace("'","")}' - ${minLabel(ac)}</td><td>${s.vel != null ? fmtVel(s.vel) : '<span class="err">—</span>'}</td><td class="${s.nivel}">${NIVEIS[s.nivel]}${pl}</td></tr>`;
   }).join('') || '<tr><td colspan="3" class="muted">Nenhuma etapa. Toque no lápis para cadastrar.</td></tr>';
   const sit = situacao(t);
@@ -767,24 +767,34 @@ function atualizar(){
     run.idx = idx;
     if(idx>0) bip(880, .25);
     // se a troca já foi feita (ou adiada) na antecipação, não troca de novo
-    if((!anterior || anterior.nivel !== s.nivel) && run.antecipado !== idx) tocarNivel(s.nivel);
+    if((!anterior || grupo(anterior.nivel) !== grupo(s.nivel)) && run.antecipado !== idx) tocarNivel(s.nivel);
     const prox = run.segs[idx+1];
     document.getElementById('t-vel').textContent = fmtVel(s.vel);
     document.getElementById('t-vel').className = 'vel';
     document.getElementById('t-prox').textContent = prox ? 'próxima '+fmtVel(prox.vel) : 'última etapa';
     document.querySelectorAll('#t-bars i').forEach((b,i)=>{ b.className = i<idx ? 'done' : (i===idx ? 'now' : ''); });
   }
-  // contagem 3-2-1 e aviso por voz
-  const rs = Math.ceil(resta);
-  if(rs <= 3 && rs >= 1 && run.avisado !== idx*10+rs){
-    run.avisado = idx*10+rs; bip(660, .12);
-    if(rs===3){ const p = run.segs[idx+1]; if(p) falar('Próxima: '+falaVel(p.vel)+', '+NIVEIS[p.nivel]); }
-  }
   const proxSeg = run.segs[idx+1];
   const antecedencia = modo()==='bpm' ? Math.max(3000, prerollMs()) : 3000;
+  // Aviso e contagem começam no mesmo instante em que a música do próximo trecho entra
+  // (a antecedência da troca de faixa) e terminam na mudança de velocidade.
+  const proxEl = document.getElementById('t-prox');
+  if(proxSeg && resta*1000 <= antecedencia){
+    const rs = Math.ceil(resta);
+    if(run.avisoIdx !== idx){
+      run.avisoIdx = idx;
+      falar('Próxima: ' + falaVel(proxSeg.vel) + ', ' + NIVEIS[proxSeg.nivel]);
+    }
+    if(rs >= 1 && run.avisado !== idx*100+rs){
+      run.avisado = idx*100+rs;
+      // enquanto a voz fala, não bipa por cima
+      if(!(window.speechSynthesis && speechSynthesis.speaking)) bip(660, .12);
+    }
+    proxEl.innerHTML = `próxima <b style="color:var(--amarelo)">${fmtVel(proxSeg.vel)}</b> em <b style="color:var(--amarelo);font-variant-numeric:tabular-nums">${rs}</b>`;
+  }
   // Antecipação: perto da mudança de esforço, começa a música do próximo nível
   // de modo que o trecho marcado entre junto com a nova velocidade.
-  if(proxSeg && proxSeg.nivel !== s.nivel && resta*1000 <= antecedencia && run.antecipado !== idx+1){
+  if(proxSeg && grupo(proxSeg.nivel) !== grupo(s.nivel) && resta*1000 <= antecedencia && run.antecipado !== idx+1){
     run.antecipado = idx+1;
     const mudaEm = Date.now() + resta*1000;
     const terminaLogo = faixa && faixa.fimPrevisto <= mudaEm + 15000;
@@ -1005,9 +1015,9 @@ document.addEventListener('visibilitychange', () => {
 });
 /* Classe mais próxima que tem algo disponível (ex.: Forte sem músicas → Máximo ou Moderado Alto) */
 function classeProxima(nivel, tem){
-  const i = ORDEM_ESF.indexOf(nivel);
-  for(let d = 0; d < ORDEM_ESF.length; d++){
-    for(const j of [i + d, i - d]) if(j >= 0 && j < ORDEM_ESF.length && tem(ORDEM_ESF[j])) return ORDEM_ESF[j];
+  const i = GRUPOS.indexOf(grupo(nivel));
+  for(let d = 0; d < GRUPOS.length; d++){
+    for(const j of [i + d, i - d]) if(j >= 0 && j < GRUPOS.length && tem(GRUPOS[j])) return GRUPOS[j];
   }
   return null;
 }
@@ -1023,7 +1033,7 @@ function corpoBpm(nivelPedido, antes){
   const fila = livres.slice(0, 30);
   tocadas.add(fila[0].spotify_id); ultimaTocada = fila[0].spotify_id;
   return { uris: fila.map(m => 'spotify:track:'+m.spotify_id), inicio: partida(fila[0], antes), primeira: fila[0].spotify_id, musica: fila[0],
-           nome: NIVEIS[nivel]+' · '+cands.length+' músicas' };
+           nome: NOME_GRUPO[nivel]+' · '+cands.length+' músicas' };
 }
 
 /* Durante o treino, a cada 4 s confere a faixa atual. Quando a fila passa para
@@ -1072,7 +1082,7 @@ async function tocarNivel(nivel, antes){
   let body, pl;
   if(modo() === 'bpm'){
     const c = corpoBpm(nivel, antes);
-    if(!c){ txt.innerHTML = `<span class="err">Nenhuma música classificada como ${NIVEIS[nivel]}</span>`; return; }
+    if(!c){ txt.innerHTML = `<span class="err">Nenhuma música classificada como ${NOME_GRUPO[grupo(nivel)]}</span>`; return; }
     body = { uris: c.uris }; pl = { name: c.nome, musica: c.musica, inicio: c.inicio };
     if(c.inicio > 0) body.position_ms = c.inicio;
     if(!embaralhoDesligado){ embaralhoDesligado = true; await spotify('/me/player/shuffle?state=false'+devQ(), { method:'PUT' }).catch(()=>{}); }
@@ -1135,13 +1145,12 @@ function renderConfig(){
   unica.innerHTML = '<option value="">— escolher —</option>' + lista.map(p=>`<option value="${p.id}" ${p.id===plAtual?'selected':''}>${esc(p.name)} (${p.total})</option>`).join('');
   unica.onchange = () => { store.set('bpm_playlist', unica.value); store.set('musicas', []); };
   const c = cfgBpm(), fa = document.getElementById('c-facil-ate'), ma = document.getElementById('c-mod-ate'), db = document.getElementById('c-dobrar');
-  const mal = document.getElementById('c-ma-ate'), fo = document.getElementById('c-fo-ate');
   const pr = document.getElementById('c-preroll'), fd = document.getElementById('c-fade');
-  fa.value = c.facilAte; ma.value = c.moderadoAte; mal.value = c.moderadoAltoAte; fo.value = c.forteAte; db.checked = c.dobrar; pr.value = c.preroll; fd.checked = c.fade;
-  const salvarBpm = () => { store.set('bpm_cfg', { facilAte:+fa.value || 110, moderadoAte:+ma.value || 125, moderadoAltoAte:+mal.value || 135, forteAte:+fo.value || 145,
+  fa.value = c.facilAte; ma.value = c.moderadoAte; db.checked = c.dobrar; pr.value = c.preroll; fd.checked = c.fade;
+  const salvarBpm = () => { store.set('bpm_cfg', { facilAte:+fa.value || 110, moderadoAte:+ma.value || 125,
     dobrar:db.checked, preroll:Math.max(0, Math.min(30, parseInt(pr.value, 10) || 0)), fade:fd.checked });
-    const n = cfgBpm(); ma.value = n.moderadoAte; mal.value = n.moderadoAltoAte; fo.value = n.forteAte; };
-  fa.onchange = ma.onchange = mal.onchange = fo.onchange = db.onchange = pr.onchange = fd.onchange = salvarBpm;
+    ma.value = cfgBpm().moderadoAte; };
+  fa.onchange = ma.onchange = db.onchange = pr.onchange = fd.onchange = salvarBpm;
   const n8nIn = document.getElementById('c-n8n');
   n8nIn.placeholder = N8N_PADRAO;
   n8nIn.value = store.get('n8n_base', '') || N8N_PADRAO;
