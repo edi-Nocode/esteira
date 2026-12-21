@@ -200,7 +200,7 @@
 
 <!-- CONFIG SPOTIFY -->
 <section class="screen" id="s-config">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Configurações</h1><span class="ico small muted">v18</span></header>
+  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Configurações</h1><span class="ico small muted">v19</span></header>
   <div class="wrap">
     <div class="card">
       <b>Acesso ao banco (n8n)</b>
@@ -800,6 +800,11 @@ function atualizar(){
     const terminaLogo = faixa && faixa.fimPrevisto <= mudaEm + 15000;
     // Se a música atual acaba até 15 s depois da mudança, deixa terminar: a troca acontece no fim dela.
     if(!terminaLogo) tocarNivel(proxSeg.nivel, Math.round(resta*1000));
+    else run.adiadoAte = faixa.fimPrevisto + 1500;
+  }
+  {
+    const antecipou = proxSeg && run.antecipado === idx+1;
+    run.esforcoEsperado = antecipou ? proxSeg.nivel : s.nivel;
   }
   if(modo()==='bpm' && faixa && Date.now() >= faixa.fimPrevisto - 700){
     faixa = null;
@@ -1053,9 +1058,23 @@ async function vigiarFaixa(){
   ultimaChecagem = Date.now(); checando = true;
   try{
     const j = await spotify('/me/player/currently-playing');
-    if(!j || !j.item || j.item.id === ultimaFaixa) return;
-    ultimaFaixa = j.item.id;
+    if(!j || !j.item) return;
     const m = (store.get('musicas', []) || []).find(x => x.spotify_id === j.item.id);
+    // Correção automática: a música tocando é do grupo errado (ou nem é da lista)?
+    // Acontece se o celular suspendeu o app, se o Spotify seguiu outra fila ou se alguém pulou a faixa.
+    if(run && !run.pausadoEm && run.esforcoEsperado && j.is_playing !== false){
+      const todas = store.get('musicas', []) || [];
+      const esperado = classeProxima(run.esforcoEsperado, k => todas.some(x => nivelDe(x) === k));
+      const tocando = m ? nivelDe(m) : null;
+      const carencia = Date.now() - (run.trocaEm || 0) > 6000 && Date.now() > (run.adiadoAte || 0);
+      if(esperado && tocando !== esperado && carencia){
+        run.correcoes = (run.correcoes || 0) + 1;
+        tocarNivel(run.esforcoEsperado);
+        return;
+      }
+    }
+    if(j.item.id === ultimaFaixa){ mostrarFaixa(j, m); return; }
+    ultimaFaixa = j.item.id;
     let pos = j.progress_ms || 0;
     const alvo = partida(m);
     if(alvo > 0 && pos < alvo - 1500){
@@ -1063,7 +1082,7 @@ async function vigiarFaixa(){
       pos = alvo;
     }
     if(run && !run.pausadoEm) agendarFim(m || { spotify_id:j.item.id, duracao_ms:j.item.duration_ms }, pos);
-    mostrarFaixa();
+    mostrarFaixa(j, m);
   }catch(e){} finally{ checando = false; }
 }
 const esperar = ms => new Promise(r => setTimeout(r, ms));
@@ -1100,6 +1119,7 @@ async function tocarNivel(nivel, antes){
     catch(e){ if(e.status===404){ await prepararDispositivo(); await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) }); } else throw e; }
     if(modo() !== 'bpm') spotify('/me/player/shuffle?state=true'+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{});
     if(pl.musica){ agendarFim(pl.musica, pl.inicio || 0); faixa && (faixa.nivel = nivel); } else faixa = null;
+    if(run) run.trocaEm = Date.now();
     if(fade){ (async () => { await esperar(400); for(const f of [.45, .75, 1]){ await volume(volumeBase*f); await esperar(250); } })(); }
     txt.innerHTML = `<b class="${nivel}">♪ ${esc(pl.name)}</b><span class="muted">carregando…</span>`;
     setTimeout(mostrarFaixa, 1800);
@@ -1108,12 +1128,16 @@ async function tocarNivel(nivel, antes){
     else txt.innerHTML = `<span class="err">Não consegui trocar a música: ${esc(e.message)}</span>`;
   }
 }
-async function mostrarFaixa(){
+async function mostrarFaixa(j, m){
   try{
-    const j = await spotify('/me/player/currently-playing'); if(!j || !j.item) return;
+    if(!j) j = await spotify('/me/player/currently-playing');
+    if(!j || !j.item) return;
+    if(m === undefined) m = (store.get('musicas', []) || []).find(x => x.spotify_id === j.item.id);
     const artistas = (j.item.artists||[]).map(a=>a.name).join(', ');
-    const nivel = run && run.idx>=0 ? run.segs[run.idx].nivel : 'maximo';
-    document.getElementById('t-musica-txt').innerHTML = `<b class="${nivel}">${esc(j.item.name)}</b><span class="muted">${esc(artistas)}</span>`;
+    const g = m ? nivelDe(m) : null;
+    const info = m ? `${m.bpm != null ? Math.round(m.bpm) + ' BPM · ' : ''}<span class="${g || ''}">${g ? NOME_GRUPO[g] : 'sem classificação'}</span>${m.nivel_manual ? ' (manual)' : ''}`
+                   : '<span class="err">fora da lista sincronizada</span>';
+    document.getElementById('t-musica-txt').innerHTML = `<b class="${g || ''}">${esc(j.item.name)}</b><span class="muted">${esc(artistas)} · ${info}</span>`;
   }catch(e){}
 }
 async function testar(){
