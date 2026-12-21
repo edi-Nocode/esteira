@@ -75,26 +75,76 @@
 
 <!-- HOME -->
 <section class="screen on" id="s-home">
-  <header><span class="ico"></span><h1>Meus treinos</h1><button class="ico" onclick="go('config')" aria-label="Configurar Spotify">⚙︎</button></header>
+  <header><span class="ico"></span><h1>Treinos</h1><button class="ico" onclick="go('config')" aria-label="Configurações">⚙︎</button></header>
   <div class="wrap">
-    <div id="lista"></div>
-    <button class="btn" style="width:100%;margin-top:6px" onclick="novoTreino()">+ Novo treino</button>
+    <button class="treino-item" onclick="go('tempos')"><span><b>HIT esteira</b><br><span class="muted small" id="h-cat"></span></span><span style="font-size:22px">›</span></button>
+    <button class="treino-item" onclick="go('params')"><span><b>Velocidades por nível e esforço</b><br><span class="muted small">parâmetros usados em todos os treinos</span></span><span style="font-size:22px">›</span></button>
+    <div class="row" style="margin-top:6px"><button class="btn" onclick="carregarCatalogo(true)">↻ Atualizar do banco</button><span class="small" id="h-status"></span></div>
     <p class="muted small" id="spot-resumo" style="margin-top:18px"></p>
   </div>
 </section>
 
+<style>
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .tile{aspect-ratio:1;background:#2e2e2e;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .tile b{font-size:52px;font-weight:800;line-height:1}
+  .tile span{color:var(--mut);font-weight:600;letter-spacing:.06em;margin-top:6px}
+  .nivel-item{display:flex;align-items:stretch;width:100%;background:#2e2e2e;border-radius:10px;overflow:hidden;margin-bottom:14px;text-align:left}
+  .nivel-item .nv{width:96px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 0;color:#fff}
+  .nivel-item .nv small{font-weight:700;font-size:13px}.nivel-item .nv b{font-size:40px;line-height:1}
+  .nivel-item .nm{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:19px;color:#cfcfcf}
+  .nivel-item.vazio{opacity:.45}
+  .moderado_alto{color:var(--ma)} .forte{color:var(--fo)}
+  .pgrid{width:100%;border-collapse:separate;border-spacing:4px}
+  .pgrid th{font-size:12px;padding:4px 2px}
+  .pgrid td{padding:0;border:0}
+  .pgrid input{padding:9px 4px;text-align:center;font-size:16px}
+  .pgrid .nvh{color:#fff;font-weight:800;border-radius:8px;text-align:center;width:38px}
+  .seg2{display:grid;grid-template-columns:62px minmax(0,1fr) 62px 34px;gap:6px;align-items:center;margin-bottom:8px}
+  .seg2 input,.seg2 select{padding:9px 6px;font-size:15px}
+  .seg2 .v{text-align:center;font-weight:700;font-size:14px}
+  .seg2 .x{color:var(--maximo);font-size:20px}
+</style>
+
+<!-- ESCOLHA DO TEMPO -->
+<section class="screen" id="s-tempos">
+  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>HIT esteira</h1><span class="ico"></span></header>
+  <div class="wrap"><h2>Escolha o tempo para o HIT</h2><div class="tiles" id="tp-lista"></div></div>
+</section>
+
+<!-- ESCOLHA DO NÍVEL -->
+<section class="screen" id="s-niveis">
+  <header><button class="ico" onclick="go('tempos')" aria-label="Voltar">←</button><h1 id="nv-titulo">HIT</h1><span class="ico"></span></header>
+  <div class="wrap"><h2>Agora escolha o seu nível</h2><div id="nv-lista"></div>
+    <p class="muted small">Níveis apagados ainda não têm as etapas ou as velocidades completas: toque para cadastrar.</p></div>
+</section>
+
 <!-- RESUMO -->
 <section class="screen" id="s-resumo">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1 id="r-titulo"></h1><button class="ico" onclick="editarAtual()" aria-label="Editar">✎</button></header>
+  <header><button class="ico" onclick="go('niveis')" aria-label="Voltar">←</button><h1 id="r-titulo"></h1><button class="ico" onclick="abrirEditor()" aria-label="Editar etapas">✎</button></header>
   <div class="wrap">
     <h2>Resumo do seu HIT</h2>
     <table><thead><tr><th>Tempo</th><th>Velocidade</th><th>Esforço</th></tr></thead><tbody id="r-tabela"></tbody></table>
+    <p class="small muted" id="r-prev" style="text-align:center;margin-top:14px"></p>
+    <p class="small" id="r-aviso" style="text-align:center"></p>
   </div>
-  <button class="btn-main" onclick="iniciar()">Vamos lá!</button>
+  <button class="btn-main" id="r-ir" onclick="iniciar()">Vamos lá!</button>
 </section>
 
 <!-- TREINO -->
 <section class="screen" id="s-treino" style="position:relative">
+  <div id="t-resumo" style="display:none;position:absolute;inset:0;z-index:6;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px">
+    <div id="rs-titulo" style="font-size:24px;font-weight:700">Treino concluído!</div>
+    <div class="muted" style="margin-top:14px">Distância</div>
+    <div><span id="rs-km" style="font-size:72px;font-weight:800;color:var(--amarelo);font-variant-numeric:tabular-nums">0,00</span> <span style="font-size:24px;font-weight:700">km</span></div>
+    <div class="row" style="gap:34px;justify-content:center;margin-top:10px">
+      <div><div class="muted small">Velocidade média</div><div style="font-size:30px;font-weight:800"><span id="rs-media">0,0</span> <span style="font-size:16px">km/h</span></div></div>
+      <div><div class="muted small">Tempo</div><div id="rs-tempo" style="font-size:30px;font-weight:800;font-variant-numeric:tabular-nums">00:00</div></div>
+    </div>
+    <div id="rs-esforco" class="small" style="margin-top:14px;line-height:1.8"></div>
+    <p class="muted small" style="margin-top:6px">Calculado pela velocidade de cada etapa, sem contar pausas.</p>
+    <button class="btn-main" style="width:100%;max-width:360px;margin:16px 0 0" onclick="fecharResumo()">Concluir</button>
+  </div>
   <div id="t-contagem" onclick="pularContagem()" style="display:none;position:absolute;inset:0;z-index:5;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px">
     <div class="muted" style="font-size:20px;font-weight:600">Prepare-se</div>
     <div id="t-cont-num" style="font-size:150px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--amarelo)">10</div>
@@ -122,29 +172,35 @@
   <div class="bars" id="t-bars" style="margin-top:28px"></div>
 </section>
 
-<!-- EDITOR -->
+<!-- EDITOR DE ETAPAS -->
 <section class="screen" id="s-editor">
-  <header><button class="ico" onclick="go('home')" aria-label="Cancelar">✕</button><h1>Editar treino</h1><button class="ico" onclick="salvarEditor()" aria-label="Salvar">✓</button></header>
+  <header><button class="ico" onclick="go('resumo')" aria-label="Cancelar">✕</button><h1 id="e-titulo">Etapas</h1><button class="ico" onclick="salvarEditor()" aria-label="Salvar">✓</button></header>
   <div class="wrap">
-    <label class="lbl">Nome do treino</label>
-    <input id="e-nome">
-    <label class="lbl">Etapas (duração em minutos; aceita 1,5 = 1min30)</label>
-    <div class="seg muted small"><span>Min</span><span>Velocidade</span><span>Esforço</span><span></span></div>
+    <p class="muted small">Escolha a duração e o esforço de cada etapa. A velocidade vem sozinha dos parâmetros do nível.</p>
+    <div class="seg2 muted small"><span>Min</span><span>Esforço</span><span style="text-align:center">km/h</span><span></span></div>
     <div id="e-segs"></div>
-    <div class="row" style="margin-top:8px">
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">
       <button class="btn" onclick="addSeg()">+ Etapa</button>
-      <span class="muted small" id="e-total"></span>
+      <span class="small" id="e-total"></span>
     </div>
-    <div class="row" style="margin-top:28px;justify-content:space-between">
-      <button class="btn danger" onclick="excluirTreino()">Excluir treino</button>
-      <button class="btn" onclick="salvarEditor()">Salvar</button>
-    </div>
+    <div class="status" id="e-status"></div>
+    <button class="btn-main" style="width:100%;margin:18px 0 0" onclick="salvarEditor()">Salvar no banco</button>
+  </div>
+</section>
+
+<!-- PARÂMETROS NÍVEL × ESFORÇO -->
+<section class="screen" id="s-params">
+  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Velocidades</h1><span class="ico"></span></header>
+  <div class="wrap">
+    <p class="muted small">Velocidade (km/h) de cada esforço em cada nível. Use a maior do intervalo (10-12 → 12). Deixe vazio o que o nível não usa. Cada alteração é salva no banco na hora.</p>
+    <div style="overflow-x:auto"><table class="pgrid" id="p-grid"></table></div>
+    <div class="status" id="p-status"></div>
   </div>
 </section>
 
 <!-- CONFIG SPOTIFY -->
 <section class="screen" id="s-config">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Spotify</h1><span class="ico small muted">v12</span></header>
+  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Spotify</h1><span class="ico small muted">v14</span></header>
   <div class="wrap">
     <div class="card">
       <b>1. App no Spotify for Developers</b>
@@ -180,11 +236,13 @@
       </div>
       <div class="status" id="c-sync"></div>
       <label class="lbl">Faixas de BPM</label>
-      <div class="row">
-        <span class="facil small" style="flex:none">Fácil até</span><input id="c-facil-ate" inputmode="numeric" style="width:70px">
-        <span class="moderado small" style="flex:none">Moderado até</span><input id="c-mod-ate" inputmode="numeric" style="width:70px">
+      <div class="row" style="flex-wrap:wrap;gap:6px 10px">
+        <span class="facil small" style="flex:none">Fácil até</span><input id="c-facil-ate" inputmode="numeric" style="width:64px">
+        <span class="moderado small" style="flex:none">Moderado até</span><input id="c-mod-ate" inputmode="numeric" style="width:64px">
+        <span class="moderado_alto small" style="flex:none">Mod. Alto até</span><input id="c-ma-ate" inputmode="numeric" style="width:64px">
+        <span class="forte small" style="flex:none">Forte até</span><input id="c-fo-ate" inputmode="numeric" style="width:64px">
       </div>
-      <p class="muted small">Acima disso, Máximo.</p>
+      <p class="muted small">Acima disso, Máximo. Se um esforço não tiver nenhuma música, o app usa as do esforço mais próximo.</p>
       <label class="row small" style="gap:10px;margin-top:6px"><input type="checkbox" id="c-dobrar" style="width:auto"> Contar em dobro BPM abaixo de 90 (músicas lentas no papel que soam rápidas)</label>
       <label class="lbl">Transições</label>
       <div class="row small"><span style="flex:none">Pré-rolagem</span><input id="c-preroll" inputmode="numeric" style="width:70px"><span class="muted" style="flex:none">segundos antes do ponto marcado</span></div>
@@ -268,23 +326,24 @@ const store = {
   del(k){ delete mem[k]; try{ localStorage.removeItem(k); }catch(e){} }
 };
 
-const NIVEIS = { facil:'Fácil', moderado:'Moderado', maximo:'Máximo' };
-const ALTURA = { facil:42, moderado:62, maximo:100 };
+/* Classes de esforço (o nome NIVEIS ficou por compatibilidade com o resto do código) */
+const NIVEIS = { facil:'Fácil', moderado:'Moderado', moderado_alto:'Moderado Alto', forte:'Forte', maximo:'Máximo' };
+const ORDEM_ESF = ['facil','moderado','moderado_alto','forte','maximo'];
+const ALTURA = { facil:36, moderado:52, moderado_alto:68, forte:84, maximo:100 };
+document.documentElement.style.setProperty('--ma', '#ffc107');
+document.documentElement.style.setProperty('--fo', '#f28c28');
 
-/* Plano copiado do app atual. 20'–25' foi deduzido do gráfico de barras: confira no editor. */
-const PADRAO = [{
-  id:'hit25n2', nome:"HIT 25' - Nível 2",
-  segs:[
-    [1,'5-6 km/h','facil'],[2,'7-9 km/h','moderado'],[1,'10-12 km/h','maximo'],[2,'7-9 km/h','moderado'],
-    [1,'10-12 km/h','maximo'],[2,'5-6 km/h','facil'],[1,'7-9 km/h','moderado'],[1,'10-12 km/h','maximo'],
-    [3,'7-9 km/h','moderado'],[1,'10-12 km/h','maximo'],[1,'5-6 km/h','facil'],[2,'7-9 km/h','moderado'],
-    [1,'10-12 km/h','maximo'],[1,'5-6 km/h','facil'],[2,'7-9 km/h','moderado'],[1,'10-12 km/h','maximo'],
-    [1,'7-9 km/h','moderado'],[1,'5-6 km/h','facil']
-  ].map(([m,v,n])=>({dur:m*60, vel:v, nivel:n}))
-}];
-
-let treinos = store.get('treinos', null) || PADRAO;
-let atual = null, editando = null;
+/* Velocidade de cada etapa: um número em km/h (a maior do intervalo). */
+function velMax(v){
+  if(typeof v === 'number') return v;
+  const nums = String(v || '').replace(/,/g, '.').match(/\d+(\.\d+)?/g);
+  return nums ? Math.max(...nums.map(Number)) : 0;
+}
+const fmtNum = (n, casas=1) => (Number.isInteger(n) ? String(n) : n.toFixed(casas)).replace('.', ',');
+const fmtVel = v => fmtNum(velMax(v)) + ' km/h';
+const falaVel = v => fmtNum(velMax(v)) + ' quilômetros por hora';
+let atual = null, editando = null;   // atual = treino escolhido (id do catálogo)
+let durSel = null;                  // duração escolhida (10, 15 ou 25)
 let som = store.get('som', true);
 
 /* ---------- navegação ---------- */
@@ -293,13 +352,23 @@ function go(s){
   document.getElementById('s-'+s).classList.add('on');
   window.scrollTo(0,0);
   if(s==='home') renderHome();
+  if(s==='tempos') renderTempos();
+  if(s==='niveis') renderNiveis();
+  if(s==='params') renderParams();
   if(s==='config') renderConfig();
   if(s==='musicas') renderMusicas();
 }
 
 /* ---------- modo BPM ---------- */
 const modo = () => store.get('modo', 'bpm');
-const cfgBpm = () => Object.assign({ facilAte:110, moderadoAte:128, dobrar:false, preroll:6, fade:true }, store.get('bpm_cfg', {}) || {});
+const cfgBpm = () => {
+  const c = Object.assign({ facilAte:110, moderadoAte:125, moderadoAltoAte:135, forteAte:145, dobrar:false, preroll:6, fade:true }, store.get('bpm_cfg', {}) || {});
+  // garante limites crescentes (configurações antigas tinham só dois)
+  c.moderadoAte = Math.max(c.moderadoAte, c.facilAte + 1);
+  c.moderadoAltoAte = Math.max(c.moderadoAltoAte, c.moderadoAte + 1);
+  c.forteAte = Math.max(c.forteAte, c.moderadoAltoAte + 1);
+  return c;
+};
 const prerollMs = () => Math.max(0, Math.min(30, +cfgBpm().preroll || 0)) * 1000;
 /* ponto real de partida: alguns segundos antes do ponto marcado, para a entrada no trecho forte soar natural */
 const partida = (m, antes) => (m && m.inicio_ms > 0) ? Math.max(0, m.inicio_ms - (antes ?? prerollMs())) : 0;
@@ -308,7 +377,7 @@ function nivelDe(m){
   if(m.bpm == null) return null;
   const c = cfgBpm(); let b = +m.bpm;
   if(c.dobrar && b < 90) b *= 2;
-  return b <= c.facilAte ? 'facil' : (b <= c.moderadoAte ? 'moderado' : 'maximo');
+  return b <= c.facilAte ? 'facil' : b <= c.moderadoAte ? 'moderado' : b <= c.moderadoAltoAte ? 'moderado_alto' : b <= c.forteAte ? 'forte' : 'maximo';
 }
 function n8nUrl(p){
   let base = (store.get('n8n_base', '') || '').trim();
@@ -330,7 +399,7 @@ async function n8n(p, opts={}){
   return j;
 }
 function contagemNiveis(){
-  const ms = store.get('musicas', []) || [], c = { facil:0, moderado:0, maximo:0, sem:0 };
+  const ms = store.get('musicas', []) || [], c = { facil:0, moderado:0, moderado_alto:0, forte:0, maximo:0, sem:0 };
   ms.forEach(m => { const n = nivelDe(m); c[n || 'sem']++; });
   return c;
 }
@@ -363,7 +432,7 @@ async function sincronizar(){
     await carregarMusicas();
     const c = contagemNiveis();
     st.innerHTML = `<span class="ok">Pronto: ${tracks.length} músicas (${consultadas} consultadas agora, ${achadas} com BPM no Deezer).</span><br>
-      <span class="facil">Fácil ${c.facil}</span> · <span class="moderado">Moderado ${c.moderado}</span> · <span class="maximo">Máximo ${c.maximo}</span>${c.sem ? ` · <span class="muted">sem BPM ${c.sem}</span>` : ''}`;
+      ${ORDEM_ESF.map(k => `<span class="${k}">${NIVEIS[k]} ${c[k]}</span>`).join(' · ')}${c.sem ? ` · <span class="muted">sem BPM ${c.sem}</span>` : ''}`;
   }catch(e){ st.innerHTML = `<span class="err">Erro: ${esc(e.message)}</span>`; }
 }
 
@@ -380,7 +449,7 @@ async function carregarMusicas(mostrar){
 let filtroMus = 'todas';
 function renderMusicas(){
   const ms = store.get('musicas', []) || [], c = contagemNiveis();
-  const chips = [['todas','Todas '+ms.length],['facil','Fácil '+c.facil],['moderado','Moderado '+c.moderado],['maximo','Máximo '+c.maximo],['sem','Sem BPM '+c.sem]];
+  const chips = [['todas','Todas '+ms.length], ...ORDEM_ESF.map(k => [k, NIVEIS[k]+' '+c[k]]), ['sem','Sem BPM '+c.sem]];
   document.getElementById('m-filtros').innerHTML = chips.map(([k,l]) => `<button class="chip ${filtroMus===k?'on':''}" onclick="filtroMus='${k}';renderMusicas()">${l}</button>`).join('');
   const lista = ms.filter(m => filtroMus==='todas' || (nivelDe(m) || 'sem') === filtroMus)
                   .sort((a,b) => (a.bpm ?? 999) - (b.bpm ?? 999));
@@ -470,14 +539,46 @@ const mmss = s => { s=Math.max(0,Math.ceil(s)); return String(Math.floor(s/60)).
 const minLabel = s => { const m=s/60; return (Number.isInteger(m)? m : m.toFixed(1).replace('.',','))+"'"; };
 const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/* ---------- catálogo (Supabase via n8n) ---------- */
+let catalogo = store.get('catalogo', null);
+async function carregarCatalogo(avisar){
+  const st = document.getElementById('h-status');
+  try{
+    if(avisar) st.innerHTML = '<span class="muted">carregando…</span>';
+    const c = await n8n('esteira-catalogo');
+    if(!c || !Array.isArray(c.treinos)) throw new Error('resposta inesperada do n8n');
+    catalogo = c; store.set('catalogo', c);
+    if(avisar) st.innerHTML = '<span class="ok">atualizado</span>';
+  }catch(e){ if(avisar) st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  const ativa = document.querySelector('.screen.on');
+  if(ativa){ const id = ativa.id.slice(2); if(['home','tempos','niveis','params'].includes(id)) go(id); }
+}
+const velDe = (nivel, esf) => {
+  const v = catalogo && catalogo.velocidades.find(x => x.nivel === nivel && x.esforco === esf);
+  return v ? Number(v.velocidade) : null;
+};
+const treinoPorId = id => catalogo && catalogo.treinos.find(t => t.id === id);
+const nivelInfo = n => (catalogo && catalogo.niveis.find(x => x.nivel === n)) || { nivel:n, nome:'Nível '+n, cor:'#555' };
+/* Converte as etapas do banco no formato usado pelo relógio do treino */
+function segsDe(t){ return t.etapas.map(e => ({ dur:e.duracao_s, vel:velDe(t.nivel, e.esforco), nivel:e.esforco })); }
+function situacao(t){
+  const tot = t.etapas.reduce((a,e) => a + e.duracao_s, 0);
+  const semVel = t.etapas.filter(e => velDe(t.nivel, e.esforco) == null).map(e => NIVEIS[e.esforco]);
+  const msgs = [];
+  if(!t.etapas.length) msgs.push('sem etapas cadastradas');
+  else if(tot !== t.duracao_min*60) msgs.push(`as etapas somam ${mmss(tot)}, mas o treino é de ${t.duracao_min}:00`);
+  if(semVel.length) msgs.push('falta velocidade para ' + [...new Set(semVel)].join(', ') + ' no nível ' + t.nivel);
+  return { ok: !msgs.length, msgs, tot };
+}
+
 /* ---------- home ---------- */
 function renderHome(){
-  const el = document.getElementById('lista');
-  el.innerHTML = treinos.map((t,i)=>{
-    const tot = t.segs.reduce((a,s)=>a+s.dur,0);
-    const bars = t.segs.map(s=>`<i style="height:${ALTURA[s.nivel]}%"></i>`).join('');
-    return `<button class="treino-item" onclick="abrir(${i})"><span><b>${esc(t.nome)}</b><br><span class="muted small">${t.segs.length} etapas · ${mmss(tot)}</span></span><span class="mini-bars">${bars}</span></button>`;
-  }).join('') || '<p class="muted">Nenhum treino cadastrado.</p>';
+  const h = document.getElementById('h-cat');
+  if(!catalogo){ h.textContent = 'catálogo ainda não carregado'; }
+  else{
+    const prontos = catalogo.treinos.filter(t => situacao(t).ok).length;
+    h.textContent = `10', 15' e 25' · ${prontos} de ${catalogo.treinos.length} treinos prontos`;
+  }
   const sp = store.get('sp_tokens', null), pls = store.get('sp_playlists', {});
   const n = Object.keys(pls).filter(k=>pls[k]).length;
   const det = modo()==='bpm' ? `${(store.get('musicas', [])||[]).length} músicas com BPM` : `${n}/3 playlists escolhidas`;
@@ -485,62 +586,107 @@ function renderHome(){
     ? `Spotify conectado · ${det}. <a href="#" onclick="go('config');return false" style="color:var(--amarelo)">Ajustar</a>`
     : `Spotify não conectado. <a href="#" onclick="go('config');return false" style="color:var(--amarelo)">Configurar</a>`;
 }
-function abrir(i){
-  atual = i; const t = treinos[i];
+function renderTempos(){
+  document.getElementById('tp-lista').innerHTML = [10, 15, 25]
+    .map(d => `<button class="tile" onclick="durSel=${d};go('niveis')"><b>${d}'</b><span>MINUTOS</span></button>`).join('');
+}
+function renderNiveis(){
+  document.getElementById('nv-titulo').textContent = `HIT ${durSel}'`;
+  const ts = catalogo ? catalogo.treinos.filter(t => t.duracao_min === durSel) : [];
+  document.getElementById('nv-lista').innerHTML = ts.map(t => {
+    const n = nivelInfo(t.nivel), ok = situacao(t).ok;
+    return `<button class="nivel-item ${ok?'':'vazio'}" onclick="abrir('${t.id}')">
+      <span class="nv" style="background:${esc(n.cor)}"><small>Nível</small><b>${t.nivel}</b></span>
+      <span class="nm"><span>${esc(n.nome)}</span><span>›</span></span></button>`;
+  }).join('') || '<p class="muted">Catálogo não carregado. Volte e toque em "Atualizar do banco".</p>';
+}
+function abrir(id){
+  const t = treinoPorId(id); if(!t) return;
+  atual = id;
   document.getElementById('r-titulo').textContent = t.nome;
   const pls = store.get('sp_playlists', {}), cont = contagemNiveis(), porBpm = modo()==='bpm';
   let ac = 0;
-  document.getElementById('r-tabela').innerHTML = t.segs.map(s=>{
+  document.getElementById('r-tabela').innerHTML = segsDe(t).map(s=>{
     const a = ac; ac += s.dur;
     const pl = porBpm ? (cont[s.nivel] ? `<span class="pl-tag">♪ ${cont[s.nivel]} músicas</span>` : '')
                       : (pls[s.nivel] ? `<span class="pl-tag">♪ ${esc(pls[s.nivel].name)}</span>` : '');
-    return `<tr><td>${minLabel(a).replace("'","")}' - ${minLabel(ac)}</td><td>${esc(s.vel)}</td><td class="${s.nivel}">${NIVEIS[s.nivel]}${pl}</td></tr>`;
-  }).join('');
+    return `<tr><td>${minLabel(a).replace("'","")}' - ${minLabel(ac)}</td><td>${s.vel != null ? fmtVel(s.vel) : '<span class="err">—</span>'}</td><td class="${s.nivel}">${NIVEIS[s.nivel]}${pl}</td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="muted">Nenhuma etapa. Toque no lápis para cadastrar.</td></tr>';
+  const sit = situacao(t);
+  const prev = sit.ok ? calcularResumo({ segs:segsDe(t), total:sit.tot }, sit.tot) : null;
+  document.getElementById('r-prev').textContent = prev ? `Previsto: ${prev.km.toFixed(2).replace('.', ',')} km · média ${prev.media.toFixed(1).replace('.', ',')} km/h` : '';
+  document.getElementById('r-aviso').innerHTML = sit.ok ? (t.observacao ? `<span class="muted">${esc(t.observacao)}</span>` : '') : `<span class="err">${esc(sit.msgs.join('; '))}.</span>`;
+  document.getElementById('r-ir').style.display = sit.ok ? '' : 'none';
   go('resumo');
 }
 
-/* ---------- editor ---------- */
-function novoTreino(){
-  editando = { id:'t'+Date.now(), nome:'Novo treino', segs:[{dur:60, vel:'5-6 km/h', nivel:'facil'}], novo:true };
-  abrirEditor();
-}
-function editarAtual(){ editando = JSON.parse(JSON.stringify(treinos[atual])); abrirEditor(); }
+/* ---------- editor de etapas (duração + esforço) ---------- */
 function abrirEditor(){
-  document.getElementById('e-nome').value = editando.nome;
+  const t = treinoPorId(atual); if(!t) return;
+  editando = { id:t.id, nivel:t.nivel, duracao_min:t.duracao_min, etapas: t.etapas.map(e => ({ ...e })) };
+  if(!editando.etapas.length) editando.etapas.push({ duracao_s:60, esforco:'facil' });
+  document.getElementById('e-titulo').textContent = t.nome;
+  document.getElementById('e-status').textContent = '';
   renderSegs(); go('editor');
 }
 function renderSegs(){
-  const el = document.getElementById('e-segs');
-  el.innerHTML = editando.segs.map((s,i)=>`
-    <div class="seg">
-      <input inputmode="decimal" value="${String(s.dur/60).replace('.',',')}" onchange="editSeg(${i},'dur',this.value)">
-      <input value="${esc(s.vel)}" onchange="editSeg(${i},'vel',this.value)">
-      <select onchange="editSeg(${i},'nivel',this.value)">${Object.entries(NIVEIS).map(([k,v])=>`<option value="${k}" ${k===s.nivel?'selected':''}>${v}</option>`).join('')}</select>
+  document.getElementById('e-segs').innerHTML = editando.etapas.map((e,i) => {
+    const v = velDe(editando.nivel, e.esforco);
+    return `<div class="seg2">
+      <input inputmode="decimal" value="${String(e.duracao_s/60).replace('.',',')}" onchange="editSeg(${i},'dur',this.value)" aria-label="Minutos">
+      <select class="${e.esforco}" onchange="editSeg(${i},'esf',this.value)" aria-label="Esforço">${ORDEM_ESF.map(k => `<option value="${k}" ${k===e.esforco?'selected':''}>${NIVEIS[k]}</option>`).join('')}</select>
+      <span class="v">${v != null ? fmtNum(v) : '<span class="err" title="sem parâmetro">?</span>'}</span>
       <button class="x" onclick="delSeg(${i})" aria-label="Remover">×</button>
-    </div>`).join('');
-  const tot = editando.segs.reduce((a,s)=>a+s.dur,0);
-  document.getElementById('e-total').textContent = 'Total: '+mmss(tot);
+    </div>`;
+  }).join('');
+  const tot = editando.etapas.reduce((a,e) => a + e.duracao_s, 0), alvo = editando.duracao_min*60;
+  const semVel = editando.etapas.some(e => velDe(editando.nivel, e.esforco) == null);
+  document.getElementById('e-total').innerHTML = `Total ${mmss(tot)} de ${mmss(alvo)} ` +
+    (tot === alvo ? '<span class="ok">✓</span>' : `<span class="err">(${tot < alvo ? 'faltam' : 'sobram'} ${mmss(Math.abs(alvo-tot))})</span>`) +
+    (semVel ? ' · <span class="err">"?" = cadastre a velocidade em Velocidades</span>' : '');
 }
 function editSeg(i,k,v){
-  if(k==='dur'){ const m = parseFloat(String(v).replace(',','.')); editando.segs[i].dur = Math.max(5, Math.round((isNaN(m)?1:m)*60)); }
-  else editando.segs[i][k] = v;
+  if(k==='dur'){ const m = parseFloat(String(v).replace(',','.')); editando.etapas[i].duracao_s = Math.max(5, Math.round((isNaN(m)?1:m)*60)); }
+  else editando.etapas[i].esforco = v;
   renderSegs();
 }
-function addSeg(){ const u = editando.segs[editando.segs.length-1]; editando.segs.push(u ? {...u} : {dur:60, vel:'5-6 km/h', nivel:'facil'}); renderSegs(); }
-function delSeg(i){ editando.segs.splice(i,1); renderSegs(); }
-function salvarEditor(){
-  editando.nome = document.getElementById('e-nome').value.trim() || 'Treino';
-  if(!editando.segs.length){ toast('Inclua pelo menos uma etapa.'); return; }
-  const novo = editando.novo; delete editando.novo;
-  if(novo){ treinos.push(editando); atual = treinos.length-1; }
-  else treinos[atual] = editando;
-  store.set('treinos', treinos);
-  abrir(atual);
+function addSeg(){ const u = editando.etapas[editando.etapas.length-1]; editando.etapas.push(u ? { ...u } : { duracao_s:60, esforco:'facil' }); renderSegs(); }
+function delSeg(i){ editando.etapas.splice(i,1); renderSegs(); }
+async function salvarEditor(){
+  const st = document.getElementById('e-status');
+  const tot = editando.etapas.reduce((a,e) => a + e.duracao_s, 0);
+  if(tot !== editando.duracao_min*60 && !confirm(`As etapas somam ${mmss(tot)}, e o treino é de ${editando.duracao_min}:00. Salvar mesmo assim?`)) return;
+  try{
+    st.innerHTML = '<span class="muted">salvando…</span>';
+    await n8n('esteira-treino', { method:'POST', body:JSON.stringify({ id:editando.id, etapas:editando.etapas.map(e => ({ duracao_s:e.duracao_s, esforco:e.esforco })) }) });
+    const t = treinoPorId(editando.id);
+    t.etapas = editando.etapas.map((e,i) => ({ ordem:i+1, duracao_s:e.duracao_s, esforco:e.esforco }));
+    store.set('catalogo', catalogo);
+    toast('Etapas salvas.'); abrir(editando.id);
+  }catch(e){ st.innerHTML = `<span class="err">Não salvou: ${esc(e.message)}</span>`; }
 }
-function excluirTreino(){
-  if(editando.novo){ go('home'); return; }
-  if(!confirm('Excluir "'+treinos[atual].nome+'"?')) return;
-  treinos.splice(atual,1); store.set('treinos', treinos); go('home');
+
+/* ---------- parâmetros nível × esforço ---------- */
+function renderParams(){
+  const g = document.getElementById('p-grid');
+  if(!catalogo){ g.innerHTML = '<tr><td class="muted">Catálogo não carregado.</td></tr>'; return; }
+  g.innerHTML = '<tr><th></th>' + ORDEM_ESF.map(k => `<th class="${k}">${NIVEIS[k]}</th>`).join('') + '</tr>' +
+    catalogo.niveis.map(n => '<tr><td class="nvh" style="background:' + esc(n.cor) + '">' + n.nivel + '</td>' +
+      ORDEM_ESF.map(k => { const v = velDe(n.nivel, k);
+        return `<td><input inputmode="decimal" value="${v != null ? fmtNum(v) : ''}" placeholder="–" onchange="salvarParam(${n.nivel},'${k}',this)" aria-label="Nível ${n.nivel}, ${NIVEIS[k]}"></td>`; }).join('') + '</tr>').join('');
+}
+async function salvarParam(nivel, esf, inp){
+  const st = document.getElementById('p-status');
+  const txt = inp.value.trim().replace(',', '.');
+  const v = txt === '' ? null : Number(txt);
+  if(v !== null && (!Number.isFinite(v) || v <= 0 || v > 30)){ st.innerHTML = '<span class="err">Use um número entre 0 e 30.</span>'; return; }
+  try{
+    await n8n('esteira-velocidade', { method:'POST', body:JSON.stringify({ nivel, esforco:esf, velocidade:v }) });
+    catalogo.velocidades = catalogo.velocidades.filter(x => !(x.nivel === nivel && x.esforco === esf));
+    if(v !== null) catalogo.velocidades.push({ nivel, esforco:esf, velocidade:Math.round(v*10)/10 });
+    store.set('catalogo', catalogo);
+    st.innerHTML = `<span class="ok">Nível ${nivel} · ${NIVEIS[esf]}: ${v === null ? 'removido' : fmtNum(Math.round(v*10)/10) + ' km/h'}</span>`;
+  }catch(e){ st.innerHTML = `<span class="err">Não salvou: ${esc(e.message)}</span>`; }
 }
 
 /* ---------- execução do treino ---------- */
@@ -551,7 +697,8 @@ async function pedirWakeLock(){ try{ if('wakeLock' in navigator) wakeLock = awai
 document.addEventListener('visibilitychange', ()=>{ if(run && !run.pausadoEm && document.visibilityState==='visible') pedirWakeLock(); });
 
 async function iniciar(){
-  const t = treinos[atual];
+  const tc = treinoPorId(atual); if(!tc || !situacao(tc).ok) return;
+  const t = { nome:tc.nome, segs:segsDe(tc) };
   run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:Date.now()+CONTAGEM*1000, pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1, contAvisado:null };
   document.getElementById('t-titulo').textContent = t.nome;
   document.getElementById('t-bars').innerHTML = t.segs.map(s=>`<i style="height:${ALTURA[s.nivel]}%"></i>`).join('');
@@ -563,7 +710,7 @@ async function iniciar(){
   pedirWakeLock();
   tocadas = new Set(); embaralhoDesligado = false; ultimaFaixa = null; faixa = null;
   if(modo()==='bpm') carregarMusicas();
-  document.getElementById('t-cont-vel').textContent = 'Comece em ' + t.segs[0].vel;
+  document.getElementById('t-cont-vel').textContent = 'Comece em ' + fmtVel(t.segs[0].vel);
   document.getElementById('t-contagem').style.display = 'flex';
   falar('Prepare-se. O treino começa em ' + CONTAGEM + ' segundos.');
   await prepararDispositivo();
@@ -609,16 +756,16 @@ function atualizar(){
     // se a troca já foi feita (ou adiada) na antecipação, não troca de novo
     if((!anterior || anterior.nivel !== s.nivel) && run.antecipado !== idx) tocarNivel(s.nivel);
     const prox = run.segs[idx+1];
-    document.getElementById('t-vel').textContent = s.vel;
+    document.getElementById('t-vel').textContent = fmtVel(s.vel);
     document.getElementById('t-vel').className = 'vel';
-    document.getElementById('t-prox').textContent = prox ? 'próxima '+prox.vel.replace(' ','') : 'última etapa';
+    document.getElementById('t-prox').textContent = prox ? 'próxima '+fmtVel(prox.vel) : 'última etapa';
     document.querySelectorAll('#t-bars i').forEach((b,i)=>{ b.className = i<idx ? 'done' : (i===idx ? 'now' : ''); });
   }
   // contagem 3-2-1 e aviso por voz
   const rs = Math.ceil(resta);
   if(rs <= 3 && rs >= 1 && run.avisado !== idx*10+rs){
     run.avisado = idx*10+rs; bip(660, .12);
-    if(rs===3){ const p = run.segs[idx+1]; if(p) falar('Próxima: '+p.vel.replace('-',' a ').replace('km/h','quilômetros por hora')+', '+NIVEIS[p.nivel]); }
+    if(rs===3){ const p = run.segs[idx+1]; if(p) falar('Próxima: '+falaVel(p.vel)+', '+NIVEIS[p.nivel]); }
   }
   const proxSeg = run.segs[idx+1];
   const antecedencia = modo()==='bpm' ? Math.max(3000, prerollMs()) : 3000;
@@ -658,17 +805,48 @@ function togglePausa(){
   }
 }
 
+/* Distância = soma de (velocidade da etapa × tempo feito nela). Pausas e contagem não contam. */
+function calcularResumo(r, el){
+  const feito = Math.max(0, Math.min(el, r.total));
+  let ac = 0, km = 0;
+  const porEsforco = {};
+  for(const s of r.segs){
+    const t = Math.max(0, Math.min(s.dur, feito - ac));
+    km += velMax(s.vel) * t / 3600;
+    porEsforco[s.nivel] = (porEsforco[s.nivel] || 0) + t;
+    ac += s.dur;
+  }
+  return { tempo: feito, km, media: feito > 0 ? km / (feito/3600) : 0, porEsforco, completo: feito >= r.total };
+}
+function mostrarResumo(res){
+  const tela = document.getElementById('t-resumo');
+  document.getElementById('rs-titulo').textContent = res.completo ? 'Treino concluído!' : 'Treino encerrado antes do fim';
+  document.getElementById('rs-km').textContent = res.km.toFixed(2).replace('.', ',');
+  document.getElementById('rs-media').textContent = res.media.toFixed(1).replace('.', ',');
+  document.getElementById('rs-tempo').textContent = mmss(res.tempo);
+  document.getElementById('rs-esforco').innerHTML = Object.entries(res.porEsforco).filter(([,t]) => t > 0)
+    .map(([n,t]) => `<span class="${n}">${NIVEIS[n] || n} ${mmss(t)}</span>`).join(' · ');
+  tela.style.display = 'flex';
+}
+function fecharResumo(){ document.getElementById('t-resumo').style.display = 'none'; abrir(atual); }
+
 function parar(perguntar){
   if(!run){ go('home'); return; }
   if(perguntar && !confirm('Encerrar o treino?')) return;
+  const el = decorrido();
+  const res = el > 0 ? calcularResumo(run, el) : null;
   clearInterval(run.tick); run = null; faixa = null;
+  document.getElementById('t-contagem').style.display = 'none';
   try{ wakeLock && wakeLock.release(); }catch(e){}
   spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
-  abrir(atual);
+  if(res && res.tempo >= 1) mostrarResumo(res); else abrir(atual);
 }
 function fim(){
-  bip(988,.5); falar('Treino concluído. Parabéns!');
+  const res = calcularResumo(run, run.total);
+  bip(988,.5);
+  falar(`Treino concluído. Você percorreu ${res.km.toFixed(2).replace('.', ',')} quilômetros, com média de ${res.media.toFixed(1).replace('.', ',')} quilômetros por hora. Parabéns!`);
   clearInterval(run.tick); run = null; faixa = null;
+  mostrarResumo(res);
   try{ wakeLock && wakeLock.release(); }catch(e){}
   document.getElementById('t-tempo').textContent = '00:00';
   document.getElementById('t-vel').textContent = 'Concluído!';
@@ -812,8 +990,19 @@ document.addEventListener('visibilitychange', () => {
     setTimeout(() => prepararDispositivo().then(() => tocarNivel(n)), 600);
   }
 });
-function corpoBpm(nivel, antes){
-  const cands = (store.get('musicas', []) || []).filter(m => nivelDe(m) === nivel);
+/* Classe mais próxima que tem algo disponível (ex.: Forte sem músicas → Máximo ou Moderado Alto) */
+function classeProxima(nivel, tem){
+  const i = ORDEM_ESF.indexOf(nivel);
+  for(let d = 0; d < ORDEM_ESF.length; d++){
+    for(const j of [i + d, i - d]) if(j >= 0 && j < ORDEM_ESF.length && tem(ORDEM_ESF[j])) return ORDEM_ESF[j];
+  }
+  return null;
+}
+function corpoBpm(nivelPedido, antes){
+  const todas = store.get('musicas', []) || [];
+  const nivel = classeProxima(nivelPedido, k => todas.some(m => nivelDe(m) === k));
+  if(!nivel) return null;
+  const cands = todas.filter(m => nivelDe(m) === nivel);
   if(!cands.length) return null;
   let livres = cands.filter(m => !tocadas.has(m.spotify_id));
   if(!livres.length){ cands.forEach(m => tocadas.delete(m.spotify_id)); livres = cands.length > 1 ? cands.filter(m => m.spotify_id !== ultimaTocada) : cands; }
@@ -876,7 +1065,9 @@ async function tocarNivel(nivel, antes){
     if(!embaralhoDesligado){ embaralhoDesligado = true; await spotify('/me/player/shuffle?state=false'+devQ(), { method:'PUT' }).catch(()=>{}); }
     ultimaFaixa = c.primeira; ultimaChecagem = Date.now();
   } else {
-    pl = (store.get('sp_playlists', {}) || {})[nivel];
+    const pls = store.get('sp_playlists', {}) || {};
+    const k = classeProxima(nivel, x => !!pls[x]);
+    pl = k ? pls[k] : null;
     if(!pl) return;
     body = { context_uri:'spotify:playlist:'+pl.id };
     if(pl.total > 1) body.offset = { position: Math.floor(Math.random()*pl.total) };
@@ -931,11 +1122,13 @@ function renderConfig(){
   unica.innerHTML = '<option value="">— escolher —</option>' + lista.map(p=>`<option value="${p.id}" ${p.id===plAtual?'selected':''}>${esc(p.name)} (${p.total})</option>`).join('');
   unica.onchange = () => { store.set('bpm_playlist', unica.value); store.set('musicas', []); };
   const c = cfgBpm(), fa = document.getElementById('c-facil-ate'), ma = document.getElementById('c-mod-ate'), db = document.getElementById('c-dobrar');
+  const mal = document.getElementById('c-ma-ate'), fo = document.getElementById('c-fo-ate');
   const pr = document.getElementById('c-preroll'), fd = document.getElementById('c-fade');
-  fa.value = c.facilAte; ma.value = c.moderadoAte; db.checked = c.dobrar; pr.value = c.preroll; fd.checked = c.fade;
-  const salvarBpm = () => store.set('bpm_cfg', { facilAte:+fa.value || 110, moderadoAte:Math.max(+ma.value || 128, (+fa.value||110)+1), dobrar:db.checked,
-    preroll:Math.max(0, Math.min(30, parseInt(pr.value, 10) || 0)), fade:fd.checked });
-  fa.onchange = ma.onchange = db.onchange = pr.onchange = fd.onchange = salvarBpm;
+  fa.value = c.facilAte; ma.value = c.moderadoAte; mal.value = c.moderadoAltoAte; fo.value = c.forteAte; db.checked = c.dobrar; pr.value = c.preroll; fd.checked = c.fade;
+  const salvarBpm = () => { store.set('bpm_cfg', { facilAte:+fa.value || 110, moderadoAte:+ma.value || 125, moderadoAltoAte:+mal.value || 135, forteAte:+fo.value || 145,
+    dobrar:db.checked, preroll:Math.max(0, Math.min(30, parseInt(pr.value, 10) || 0)), fade:fd.checked });
+    const n = cfgBpm(); ma.value = n.moderadoAte; mal.value = n.moderadoAltoAte; fo.value = n.forteAte; };
+  fa.onchange = ma.onchange = mal.onchange = fo.onchange = db.onchange = pr.onchange = fd.onchange = salvarBpm;
   const n8nIn = document.getElementById('c-n8n');
   n8nIn.placeholder = location.origin + location.pathname.replace(/\/[^\/]*$/, '');
   n8nIn.value = store.get('n8n_base', '') || '';
@@ -983,6 +1176,7 @@ addEventListener('pageshow', () => {
     try{ await trocarCodigo(q.get('code'), q.get('state')); st.innerHTML = '<span class="ok">Conectado!</span>'; await carregarPlaylists(); }
     catch(e){ st.innerHTML = `<span class="err">Erro ao conectar: ${esc(e.message)}</span>`; }
   } else renderHome();
+  carregarCatalogo(false);
 })();
 </script>
 </body>
