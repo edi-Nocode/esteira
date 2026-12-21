@@ -200,8 +200,17 @@
 
 <!-- CONFIG SPOTIFY -->
 <section class="screen" id="s-config">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Spotify</h1><span class="ico small muted">v14</span></header>
+  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Configurações</h1><span class="ico small muted">v16</span></header>
   <div class="wrap">
+    <div class="card">
+      <b>Acesso ao banco (n8n)</b>
+      <label class="lbl">Chave de acesso</label>
+      <input id="c-chave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="digite uma vez neste aparelho">
+      <p class="muted small">Fica guardada só neste aparelho, nunca no código do app. Se o navegador apagar os dados do site, digite de novo.</p>
+      <label class="lbl">Endereço dos webhooks do n8n</label>
+      <input id="c-n8n" autocapitalize="off" spellcheck="false">
+      <div class="status" id="c-acesso"></div>
+    </div>
     <div class="card">
       <b>1. App no Spotify for Developers</b>
       <p class="muted small">Crie um app em developer.spotify.com (Web API), cadastre este endereço como Redirect URI e cole o Client ID abaixo.</p>
@@ -247,8 +256,6 @@
       <label class="lbl">Transições</label>
       <div class="row small"><span style="flex:none">Pré-rolagem</span><input id="c-preroll" inputmode="numeric" style="width:70px"><span class="muted" style="flex:none">segundos antes do ponto marcado</span></div>
       <label class="row small" style="gap:10px;margin-top:8px"><input type="checkbox" id="c-fade" style="width:auto"> Desvanecer o volume nas trocas (só funciona em caixa de som ou computador; o iPhone não permite)</label>
-      <label class="lbl">Endereço dos webhooks do n8n</label>
-      <input id="c-n8n" autocapitalize="off" spellcheck="false">
     </div>
     <div class="card" id="card-pls">
       <b>3. Uma playlist para cada esforço</b>
@@ -379,21 +386,27 @@ function nivelDe(m){
   if(c.dobrar && b < 90) b *= 2;
   return b <= c.facilAte ? 'facil' : b <= c.moderadoAte ? 'moderado' : b <= c.moderadoAltoAte ? 'moderado_alto' : b <= c.forteAte ? 'forte' : 'maximo';
 }
+/* Valores padrão embutidos na página: valem em qualquer aparelho, sem precisar preencher.
+   O que for digitado na configuração tem prioridade sobre eles. */
+const N8N_PADRAO = 'https://n8n.c2m2.tech/webhook';
+const CLIENT_ID_PADRAO = '0e5338340a0d4a8cbd958f7a7d63a98b';
+const clientId = () => (store.get('sp_client', '') || '').trim() || CLIENT_ID_PADRAO;
 function n8nUrl(p){
-  let base = (store.get('n8n_base', '') || '').trim();
-  if(!base){
-    if(!/\/webhook(-test)?\//.test(location.pathname)) throw new Error('preencha, na configuração, o "Endereço dos webhooks do n8n" (ex.: https://seu-n8n/webhook)');
-    base = location.origin + location.pathname.replace(/\/[^\/]*$/, '');
-  }
+  const base = (store.get('n8n_base', '') || '').trim() || N8N_PADRAO;
   return base.replace(/\/$/, '') + '/' + p;
 }
 async function n8n(p, opts={}){
+  const chave = (store.get('n8n_chave', '') || '').trim();
+  if(!chave) throw new Error('digite a chave de acesso em Configurações (engrenagem)');
   // text/plain evita a pré-verificação de CORS (OPTIONS); o n8n lê o JSON do corpo
   const headers = opts.body ? { 'Content-Type':'text/plain;charset=UTF-8' } : {};
-  const url = n8nUrl(p);
+  let url = n8nUrl(p), body = opts.body;
+  // a chave vai no corpo dos POST e na URL dos GET (cabeçalho próprio exigiria pré-verificação de CORS)
+  if(body){ const o = JSON.parse(body); o.chave = chave; body = JSON.stringify(o); }
+  else url += (url.includes('?') ? '&' : '?') + 'chave=' + encodeURIComponent(chave);
   let r;
-  try{ r = await fetch(url, { ...opts, headers }); }
-  catch(e){ throw new Error('sem resposta do n8n em ' + url.split('?')[0] + '. Confira se esse endereço abre no Safari do celular (HTTPS válido, acessível fora da rede interna) e se o fluxo está ativo. Se ele abre, veja em Executions do n8n se o fluxo deu erro.'); }
+  try{ r = await fetch(url, { ...opts, body, headers }); }
+  catch(e){ throw new Error('sem resposta válida do n8n em ' + url.split('?')[0] + '. Se a chave de acesso foi digitada agora, confira se está certa. Senão, veja se o endereço abre no Safari do celular e se o fluxo está ativo; em Executions do n8n aparece o erro, se houver.'); }
   const txt = await r.text(); let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){}
   if(!r.ok) throw new Error((j && (j.message || j.erro)) || ('n8n respondeu HTTP '+r.status));
   return j;
@@ -918,7 +931,7 @@ async function trocarCodigo(code, state){
   if(!salvo.s) throw new Error('o login voltou para um navegador diferente do que iniciou a conexão (ex.: abriu pelo app do Spotify, por um link dentro de outro app ou pelo ícone na tela de início). Abra este endereço direto no Safari e conecte por ele.');
   if(salvo.s !== state) throw new Error('resposta de uma tentativa de login antiga (o botão foi tocado mais de uma vez?). Toque em "Conectar ao Spotify" uma única vez e tente de novo.');
   if(salvo.c) store.set('sp_client', salvo.c);
-  const body = new URLSearchParams({ grant_type:'authorization_code', code, redirect_uri:redirectUri(), client_id:salvo.c || store.get('sp_client'), code_verifier:salvo.v });
+  const body = new URLSearchParams({ grant_type:'authorization_code', code, redirect_uri:redirectUri(), client_id:salvo.c || clientId(), code_verifier:salvo.v });
   const r = await fetch('https://accounts.spotify.com/api/token', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body });
   const j = await r.json(); if(!r.ok) throw new Error(j.error_description || j.error || 'falha no token');
   salvarTokens(j); store.del('sp_verifier'); store.del('sp_state');
@@ -930,7 +943,7 @@ function salvarTokens(j){
 async function tokenValido(){
   const t = store.get('sp_tokens', null); if(!t) return null;
   if(Date.now() < t.exp) return t.access;
-  const body = new URLSearchParams({ grant_type:'refresh_token', refresh_token:t.refresh, client_id:store.get('sp_client') });
+  const body = new URLSearchParams({ grant_type:'refresh_token', refresh_token:t.refresh, client_id:clientId() });
   const r = await fetch('https://accounts.spotify.com/api/token', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body });
   const j = await r.json(); if(!r.ok){ store.del('sp_tokens'); throw new Error('sessão do Spotify expirou; conecte de novo'); }
   salvarTokens(j); return j.access_token;
@@ -1103,7 +1116,7 @@ function emSandbox(){ try{ return location.origin === 'null' || location.protoco
 const MSG_SANDBOX = 'o n8n está exibindo esta página dentro de um iframe isolado (proteção ativada a partir da versão 1.103). Nesse modo o navegador bloqueia o armazenamento e o login. No servidor, defina N8N_INSECURE_DISABLE_WEBHOOK_IFRAME_SANDBOX=true e reinicie o n8n, ou hospede a página fora do n8n.';
 function renderConfig(){
   document.getElementById('c-uri').textContent = emSandbox() ? '⚠ ' + MSG_SANDBOX : redirectUri();
-  document.getElementById('c-client').value = store.get('sp_client', '') || '';
+  document.getElementById('c-client').value = clientId();
   const lista = store.get('sp_lista', []) || [], pls = store.get('sp_playlists', {}) || {};
   ['facil','moderado','maximo'].forEach(n=>{
     const sel = document.getElementById('c-pl-'+n);
@@ -1130,9 +1143,18 @@ function renderConfig(){
     const n = cfgBpm(); ma.value = n.moderadoAte; mal.value = n.moderadoAltoAte; fo.value = n.forteAte; };
   fa.onchange = ma.onchange = mal.onchange = fo.onchange = db.onchange = pr.onchange = fd.onchange = salvarBpm;
   const n8nIn = document.getElementById('c-n8n');
-  n8nIn.placeholder = location.origin + location.pathname.replace(/\/[^\/]*$/, '');
-  n8nIn.value = store.get('n8n_base', '') || '';
+  n8nIn.placeholder = N8N_PADRAO;
+  n8nIn.value = store.get('n8n_base', '') || N8N_PADRAO;
   n8nIn.onchange = () => store.set('n8n_base', n8nIn.value.trim());
+  const chIn = document.getElementById('c-chave');
+  chIn.value = store.get('n8n_chave', '') || '';
+  chIn.onchange = async () => {
+    store.set('n8n_chave', chIn.value.trim());
+    const st = document.getElementById('c-acesso');
+    st.innerHTML = '<span class="muted">testando…</span>';
+    try{ await n8n('esteira-catalogo').then(c => { catalogo = c; store.set('catalogo', c); }); st.innerHTML = '<span class="ok">Chave aceita: catálogo carregado.</span>'; }
+    catch(e){ st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  };
   const st = document.getElementById('c-status');
   if(!st.innerHTML) st.innerHTML = store.get('sp_tokens', null) ? '<span class="ok">Conectado</span>' : '<span class="muted">Não conectado</span>';
   mostrarPendente();
