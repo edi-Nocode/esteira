@@ -94,7 +94,14 @@
 </section>
 
 <!-- TREINO -->
-<section class="screen" id="s-treino">
+<section class="screen" id="s-treino" style="position:relative">
+  <div id="t-contagem" onclick="pularContagem()" style="display:none;position:absolute;inset:0;z-index:5;background:#000;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px">
+    <div class="muted" style="font-size:20px;font-weight:600">Prepare-se</div>
+    <div id="t-cont-num" style="font-size:150px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--amarelo)">10</div>
+    <div id="t-cont-vel" style="font-size:22px;font-weight:700"></div>
+    <div class="muted small" style="margin-top:18px">toque para começar agora</div>
+    <button class="btn" style="margin-top:8px" onclick="event.stopPropagation();parar(true)">Cancelar</button>
+  </div>
   <header><button class="ico" onclick="parar(true)" aria-label="Sair">✕</button><h1 id="t-titulo"></h1><button class="ico" id="som-btn" onclick="toggleSom()" aria-label="Som">🔊</button></header>
   <div class="ring-box" id="ring" onclick="togglePausa()">
     <svg width="210" height="210" viewBox="0 0 210 210">
@@ -137,7 +144,7 @@
 
 <!-- CONFIG SPOTIFY -->
 <section class="screen" id="s-config">
-  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Spotify</h1><span class="ico small muted">v8</span></header>
+  <header><button class="ico" onclick="go('home')" aria-label="Voltar">←</button><h1>Spotify</h1><span class="ico small muted">v12</span></header>
   <div class="wrap">
     <div class="card">
       <b>1. App no Spotify for Developers</b>
@@ -179,6 +186,9 @@
       </div>
       <p class="muted small">Acima disso, Máximo.</p>
       <label class="row small" style="gap:10px;margin-top:6px"><input type="checkbox" id="c-dobrar" style="width:auto"> Contar em dobro BPM abaixo de 90 (músicas lentas no papel que soam rápidas)</label>
+      <label class="lbl">Transições</label>
+      <div class="row small"><span style="flex:none">Pré-rolagem</span><input id="c-preroll" inputmode="numeric" style="width:70px"><span class="muted" style="flex:none">segundos antes do ponto marcado</span></div>
+      <label class="row small" style="gap:10px;margin-top:8px"><input type="checkbox" id="c-fade" style="width:auto"> Desvanecer o volume nas trocas (só funciona em caixa de som ou computador; o iPhone não permite)</label>
       <label class="lbl">Endereço dos webhooks do n8n</label>
       <input id="c-n8n" autocapitalize="off" spellcheck="false">
     </div>
@@ -204,11 +214,39 @@
   <header><button class="ico" onclick="go('config')" aria-label="Voltar">←</button><h1>Músicas</h1><button class="ico" onclick="carregarMusicas(true)" aria-label="Recarregar">↻</button></header>
   <div class="wrap">
     <div class="row" id="m-filtros" style="flex-wrap:wrap;margin-bottom:12px"></div>
-    <p class="muted small">Toque no esforço para corrigir a classificação de uma música. "Auto" segue o BPM e as faixas da configuração.</p>
+    <p class="muted small">Toque no esforço para corrigir a classificação. Toque no nome para escolher o segundo em que a música deve começar (útil quando ela tem introdução lenta). "Auto" segue o BPM e as faixas da configuração.</p>
     <div id="m-lista"></div>
   </div>
 </section>
+<!-- EDITAR MÚSICA -->
+<section class="screen" id="s-musica">
+  <header><button class="ico" onclick="go('musicas')" aria-label="Voltar">←</button><h1>Ajustar música</h1><span class="ico"></span></header>
+  <div class="wrap">
+    <h2 id="em-nome" style="margin-bottom:4px"></h2>
+    <p class="muted" id="em-art" style="text-align:center;margin-top:0"></p>
+    <p style="text-align:center" id="em-bpm"></p>
+    <label class="lbl">Esforço</label>
+    <select id="em-nivel"></select>
+    <label class="lbl">Começar a tocar em (minutos:segundos)</label>
+    <div class="row">
+      <button class="btn" onclick="ajustarInicio(-5)" aria-label="Menos 5 segundos">−5s</button>
+      <input id="em-inicio" inputmode="numeric" placeholder="0:00" style="text-align:center;font-size:22px;font-weight:700">
+      <button class="btn" onclick="ajustarInicio(5)" aria-label="Mais 5 segundos">+5s</button>
+    </div>
+    <p class="muted small">Use 0:00 para tocar do começo. Para achar o ponto, toque a música do início, espere a parte rápida e use "Marcar onde está tocando".</p>
+    <div class="row" style="flex-wrap:wrap;margin-top:10px">
+      <button class="btn" onclick="ouvirMusica(0)">▶ Ouvir do começo</button>
+      <button class="btn" onclick="marcarAtual()">⏱ Marcar onde está tocando</button>
+      <button class="btn" onclick="ouvirMusica(null)">▶ Ouvir a partir do ponto</button>
+      <button class="btn" onclick="spotify('/me/player/pause'+devQ(),{method:'PUT'}).catch(()=>{})">⏸ Pausar</button>
+    </div>
+    <div class="status" id="em-status"></div>
+    <button class="btn-main" style="width:100%;margin:22px 0 0" onclick="salvarMusicaTela()">Salvar</button>
+  </div>
+</section>
+
 <style>
+  .mus .ini{font-size:12px;color:var(--amarelo)}
   .mus{display:grid;grid-template-columns:minmax(0,1fr) 54px 112px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
   .mus b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mus .a{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -261,7 +299,10 @@ function go(s){
 
 /* ---------- modo BPM ---------- */
 const modo = () => store.get('modo', 'bpm');
-const cfgBpm = () => Object.assign({ facilAte:110, moderadoAte:128, dobrar:false }, store.get('bpm_cfg', {}) || {});
+const cfgBpm = () => Object.assign({ facilAte:110, moderadoAte:128, dobrar:false, preroll:6, fade:true }, store.get('bpm_cfg', {}) || {});
+const prerollMs = () => Math.max(0, Math.min(30, +cfgBpm().preroll || 0)) * 1000;
+/* ponto real de partida: alguns segundos antes do ponto marcado, para a entrada no trecho forte soar natural */
+const partida = (m, antes) => (m && m.inicio_ms > 0) ? Math.max(0, m.inicio_ms - (antes ?? prerollMs())) : 0;
 function nivelDe(m){
   if(m.nivel_manual) return m.nivel_manual;
   if(m.bpm == null) return null;
@@ -348,16 +389,81 @@ function renderMusicas(){
     const ops = [['', 'Auto'+(auto ? ' · '+NIVEIS[auto] : '')], ...Object.entries(NIVEIS)]
       .map(([k,l]) => `<option value="${k}" ${(m.nivel_manual||'')===k?'selected':''}>${l}</option>`).join('');
     const n = nivelDe(m);
-    return `<div class="mus"><div><b class="${n||''}">${esc(m.nome)}</b><div class="a">${esc(m.artistas||'')}</div></div>
+    const ini = m.inicio_ms > 0 ? `<div class="ini">▶ começa em ${mmssMs(m.inicio_ms)}</div>` : '';
+    return `<div class="mus"><div onclick="abrirMusica('${esc(m.spotify_id)}')" style="cursor:pointer"><b class="${n||''}">${esc(m.nome)}</b><div class="a">${esc(m.artistas||'')}</div>${ini}</div>
       <div class="bpm">${m.bpm != null ? Math.round(m.bpm) : '–'}<small>${esc(m.bpm_fonte || '')}</small></div>
       <select onchange="definirNivel('${esc(m.spotify_id)}', this.value)">${ops}</select></div>`;
   }).join('') || '<p class="muted">Nenhuma música. Sincronize a playlist na configuração.</p>';
 }
-async function definirNivel(id, nivel){
+async function salvarMusica(id, patch){
   const ms = store.get('musicas', []) || [], m = ms.find(x => x.spotify_id === id);
-  if(m){ m.nivel_manual = nivel || null; store.set('musicas', ms); renderMusicas(); }
-  try{ await n8n('esteira-nivel', { method:'POST', body:JSON.stringify({ spotify_id:id, nivel_manual:nivel || null }) }); }
+  if(m){ Object.assign(m, patch); store.set('musicas', ms); }
+  await n8n('esteira-nivel', { method:'POST', body:JSON.stringify({ spotify_id:id, ...patch }) });
+}
+async function definirNivel(id, nivel){
+  try{ const p = salvarMusica(id, { nivel_manual:nivel || null }); renderMusicas(); await p; }
   catch(e){ toast('Não salvou no Supabase: '+e.message); }
+}
+
+/* ---------- tela de ajuste de uma música ---------- */
+const mmssMs = ms => { const s = Math.round((ms||0)/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+function lerInicio(){
+  const v = document.getElementById('em-inicio').value.trim().replace(',', ':').replace('.', ':');
+  if(!v) return 0;
+  const p = v.split(':').map(x => parseInt(x, 10));
+  if(p.some(isNaN)) return NaN;
+  const s = p.length === 1 ? p[0] : p[0]*60 + p[1];
+  return s >= 0 ? s*1000 : NaN;
+}
+let musEdit = null;
+function abrirMusica(id){
+  const m = (store.get('musicas', []) || []).find(x => x.spotify_id === id);
+  if(!m) return;
+  musEdit = m;
+  document.getElementById('em-nome').textContent = m.nome;
+  document.getElementById('em-art').textContent = m.artistas || '';
+  document.getElementById('em-bpm').innerHTML = m.bpm != null ? `<b>${Math.round(m.bpm)} BPM</b> <span class="muted small">(${esc(m.bpm_fonte||'')})</span>` : '<span class="muted">sem BPM</span>';
+  const auto = (() => { const c = {...m, nivel_manual:null}; return nivelDe(c); })();
+  document.getElementById('em-nivel').innerHTML = [['', 'Auto'+(auto ? ' · '+NIVEIS[auto] : '')], ...Object.entries(NIVEIS)]
+    .map(([k,l]) => `<option value="${k}" ${(m.nivel_manual||'')===k?'selected':''}>${l}</option>`).join('');
+  document.getElementById('em-inicio').value = mmssMs(m.inicio_ms || 0);
+  document.getElementById('em-status').textContent = '';
+  go('musica');
+}
+function ajustarInicio(d){
+  const ms = lerInicio();
+  document.getElementById('em-inicio').value = mmssMs(Math.max(0, (isNaN(ms) ? 0 : ms) + d*1000));
+}
+async function ouvirMusica(pos){
+  const st = document.getElementById('em-status');
+  const ms = pos === null ? lerInicio() : pos;
+  if(isNaN(ms)){ st.innerHTML = '<span class="err">Tempo inválido. Use o formato 1:25.</span>'; return; }
+  try{
+    await prepararDispositivo();
+    if(!deviceId){ st.innerHTML = AVISO_SPOTIFY; return; }
+    await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify({ uris:['spotify:track:'+musEdit.spotify_id], position_ms:ms }) });
+    st.innerHTML = `<span class="ok">Tocando a partir de ${mmssMs(ms)}</span>`;
+  }catch(e){ st.innerHTML = /NO_ACTIVE_DEVICE/.test(e.message) || e.status===404 ? AVISO_SPOTIFY : `<span class="err">${esc(e.message)}</span>`; }
+}
+async function marcarAtual(){
+  const st = document.getElementById('em-status');
+  try{
+    const j = await spotify('/me/player/currently-playing');
+    if(!j || !j.item){ st.innerHTML = '<span class="err">Nada tocando no Spotify agora.</span>'; return; }
+    if(j.item.id !== musEdit.spotify_id){ st.innerHTML = `<span class="err">Está tocando outra música (${esc(j.item.name)}). Use "Ouvir do começo" primeiro.</span>`; return; }
+    document.getElementById('em-inicio').value = mmssMs(j.progress_ms);
+    st.innerHTML = `<span class="ok">Marcado em ${mmssMs(j.progress_ms)}. Ajuste com ±5s se precisar e salve.</span>`;
+  }catch(e){ st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+async function salvarMusicaTela(){
+  const st = document.getElementById('em-status');
+  const ms = lerInicio();
+  if(isNaN(ms)){ st.innerHTML = '<span class="err">Tempo inválido. Use o formato 1:25.</span>'; return; }
+  if(musEdit.duracao_ms && ms >= musEdit.duracao_ms){ st.innerHTML = '<span class="err">O ponto passa do fim da música.</span>'; return; }
+  try{
+    await salvarMusica(musEdit.spotify_id, { nivel_manual: document.getElementById('em-nivel').value || null, inicio_ms: ms });
+    toast('Salvo.'); go('musicas');
+  }catch(e){ st.innerHTML = `<span class="err">Não salvou: ${esc(e.message)}</span>`; }
 }
 function toast(msg, ms=3500){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', ms); }
 const mmss = s => { s=Math.max(0,Math.ceil(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
@@ -446,7 +552,7 @@ document.addEventListener('visibilitychange', ()=>{ if(run && !run.pausadoEm && 
 
 async function iniciar(){
   const t = treinos[atual];
-  run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:Date.now(), pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1 };
+  run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:Date.now()+CONTAGEM*1000, pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1, contAvisado:null };
   document.getElementById('t-titulo').textContent = t.nome;
   document.getElementById('t-bars').innerHTML = t.segs.map(s=>`<i style="height:${ALTURA[s.nivel]}%"></i>`).join('');
   document.getElementById('som-btn').textContent = som ? '🔊' : '🔇';
@@ -455,13 +561,23 @@ async function iniciar(){
   go('treino');
   desbloquearAudio();
   pedirWakeLock();
-  tocadas = new Set();
+  tocadas = new Set(); embaralhoDesligado = false; ultimaFaixa = null; faixa = null;
   if(modo()==='bpm') carregarMusicas();
+  document.getElementById('t-cont-vel').textContent = 'Comece em ' + t.segs[0].vel;
+  document.getElementById('t-contagem').style.display = 'flex';
+  falar('Prepare-se. O treino começa em ' + CONTAGEM + ' segundos.');
   await prepararDispositivo();
+  if(!run) return;
   run.tick = setInterval(atualizar, 250);
   atualizar();
 }
 
+const CONTAGEM = 10; // segundos de contagem regressiva antes do treino
+function pularContagem(){
+  if(!run || decorrido() >= 0) return;
+  run.inicio = Date.now() - run.acumuladoPausa; // zera a contagem: o treino começa agora
+  atualizar();
+}
 function decorrido(){
   const agora = run.pausadoEm ?? Date.now();
   return (agora - run.inicio - run.acumuladoPausa)/1000;
@@ -470,6 +586,17 @@ function decorrido(){
 function atualizar(){
   if(!run) return;
   const el = decorrido();
+  const cont = document.getElementById('t-contagem');
+  if(el < 0){
+    const falta = -el, n = Math.ceil(falta);
+    document.getElementById('t-cont-num').textContent = n;
+    if(n <= 3 && run.contAvisado !== n){ run.contAvisado = n; bip(660, .15); }
+    // começa a primeira música já calculando para o ponto marcado cair no "valendo"
+    const lead = modo()==='bpm' ? Math.max(3000, prerollMs()) : 3000;
+    if(falta*1000 <= lead && run.antecipado !== 0){ run.antecipado = 0; tocarNivel(run.segs[0].nivel, Math.round(falta*1000)); }
+    return;
+  }
+  if(cont.style.display !== 'none'){ cont.style.display = 'none'; bip(988, .35); falar('Valendo!'); }
   if(el >= run.total){ fim(); return; }
   let ac = 0, idx = 0;
   for(; idx<run.segs.length; idx++){ if(el < ac + run.segs[idx].dur) break; ac += run.segs[idx].dur; }
@@ -479,7 +606,8 @@ function atualizar(){
     const anterior = run.idx >= 0 ? run.segs[run.idx] : null;
     run.idx = idx;
     if(idx>0) bip(880, .25);
-    if(!anterior || anterior.nivel !== s.nivel) tocarNivel(s.nivel);
+    // se a troca já foi feita (ou adiada) na antecipação, não troca de novo
+    if((!anterior || anterior.nivel !== s.nivel) && run.antecipado !== idx) tocarNivel(s.nivel);
     const prox = run.segs[idx+1];
     document.getElementById('t-vel').textContent = s.vel;
     document.getElementById('t-vel').className = 'vel';
@@ -492,6 +620,22 @@ function atualizar(){
     run.avisado = idx*10+rs; bip(660, .12);
     if(rs===3){ const p = run.segs[idx+1]; if(p) falar('Próxima: '+p.vel.replace('-',' a ').replace('km/h','quilômetros por hora')+', '+NIVEIS[p.nivel]); }
   }
+  const proxSeg = run.segs[idx+1];
+  const antecedencia = modo()==='bpm' ? Math.max(3000, prerollMs()) : 3000;
+  // Antecipação: perto da mudança de esforço, começa a música do próximo nível
+  // de modo que o trecho marcado entre junto com a nova velocidade.
+  if(proxSeg && proxSeg.nivel !== s.nivel && resta*1000 <= antecedencia && run.antecipado !== idx+1){
+    run.antecipado = idx+1;
+    const mudaEm = Date.now() + resta*1000;
+    const terminaLogo = faixa && faixa.fimPrevisto <= mudaEm + 15000;
+    // Se a música atual acaba até 15 s depois da mudança, deixa terminar: a troca acontece no fim dela.
+    if(!terminaLogo) tocarNivel(proxSeg.nivel, Math.round(resta*1000));
+  }
+  if(modo()==='bpm' && faixa && Date.now() >= faixa.fimPrevisto - 700){
+    faixa = null;
+    tocarNivel(proxSeg && run.antecipado === idx+1 ? proxSeg.nivel : s.nivel);
+  }
+  vigiarFaixa();
   document.getElementById('t-tempo').textContent = mmss(resta);
   document.getElementById('ring-prog').style.strokeDashoffset = 596.9*(1 - noSeg/s.dur);
   document.getElementById('t-total').textContent = 'Total '+mmss(el)+' / '+mmss(run.total);
@@ -502,11 +646,13 @@ function togglePausa(){
   const tela = document.getElementById('s-treino');
   if(run.pausadoEm){
     run.acumuladoPausa += Date.now() - run.pausadoEm; run.pausadoEm = null;
+    if(faixa && faixa.restante != null){ faixa.fimPrevisto = Date.now() + faixa.restante; faixa.restante = null; }
     tela.classList.remove('paused'); document.getElementById('t-hint').textContent = 'toque no círculo para pausar';
     spotify('/me/player/play'+devQ(), {method:'PUT'}).catch(()=>{});
     pedirWakeLock();
   } else {
     run.pausadoEm = Date.now();
+    if(faixa){ faixa.restante = faixa.fimPrevisto - Date.now(); faixa.fimPrevisto = Infinity; }
     tela.classList.add('paused'); document.getElementById('t-hint').textContent = 'pausado · toque para continuar';
     spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
   }
@@ -515,14 +661,14 @@ function togglePausa(){
 function parar(perguntar){
   if(!run){ go('home'); return; }
   if(perguntar && !confirm('Encerrar o treino?')) return;
-  clearInterval(run.tick); run = null;
+  clearInterval(run.tick); run = null; faixa = null;
   try{ wakeLock && wakeLock.release(); }catch(e){}
   spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
   abrir(atual);
 }
 function fim(){
   bip(988,.5); falar('Treino concluído. Parabéns!');
-  clearInterval(run.tick); run = null;
+  clearInterval(run.tick); run = null; faixa = null;
   try{ wakeLock && wakeLock.release(); }catch(e){}
   document.getElementById('t-tempo').textContent = '00:00';
   document.getElementById('t-vel').textContent = 'Concluído!';
@@ -548,7 +694,7 @@ function toggleSom(){ som = !som; store.set('som', som); document.getElementById
 /* ---------- Spotify (OAuth PKCE, sem servidor) ---------- */
 const SCOPES = 'user-modify-playback-state user-read-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
 const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
-let deviceId = null;
+let deviceId = null, volumeOk = false, volumeBase = 70;
 const devQ = () => deviceId ? '?device_id='+encodeURIComponent(deviceId) : '';
 
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -644,7 +790,7 @@ async function prepararDispositivo(){
     const ds = (j && j.devices) || [];
     const d = ds.find(x=>x.is_active) || ds.find(x=>x.type==='Smartphone') || ds[0];
     if(d){
-      deviceId = d.id;
+      deviceId = d.id; volumeOk = !!d.supports_volume && d.volume_percent != null; volumeBase = d.volume_percent || 70;
       if(!d.is_active){
         // acorda o aparelho transferindo a reprodução para ele (sem tocar ainda)
         await spotify('/me/player', { method:'PUT', body:JSON.stringify({ device_ids:[d.id], play:false }) }).catch(()=>{});
@@ -656,7 +802,7 @@ async function prepararDispositivo(){
   }catch(e){ txt.innerHTML = `<span class="err">Spotify: ${esc(e.message)}</span>`; }
 }
 
-let tocadas = new Set();
+let tocadas = new Set(), ultimaTocada = null;
 let nivelPendente = null;
 const AVISO_SPOTIFY = '<span class="err">O Spotify não está ativo no celular.</span> <a href="spotify:" style="color:var(--amarelo)">Abrir o Spotify</a><span class="muted">, dê play em qualquer música e volte: o app assume a partir daí.</span>';
 // ao voltar do app do Spotify, tenta de novo a música que ficou pendente
@@ -666,24 +812,69 @@ document.addEventListener('visibilitychange', () => {
     setTimeout(() => prepararDispositivo().then(() => tocarNivel(n)), 600);
   }
 });
-function corpoBpm(nivel){
+function corpoBpm(nivel, antes){
   const cands = (store.get('musicas', []) || []).filter(m => nivelDe(m) === nivel);
   if(!cands.length) return null;
   let livres = cands.filter(m => !tocadas.has(m.spotify_id));
-  if(!livres.length){ cands.forEach(m => tocadas.delete(m.spotify_id)); livres = cands; }
+  if(!livres.length){ cands.forEach(m => tocadas.delete(m.spotify_id)); livres = cands.length > 1 ? cands.filter(m => m.spotify_id !== ultimaTocada) : cands; }
   for(let i=livres.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); [livres[i], livres[j]] = [livres[j], livres[i]]; }
   const fila = livres.slice(0, 30);
-  tocadas.add(fila[0].spotify_id);
-  return { uris: fila.map(m => 'spotify:track:'+m.spotify_id), nome: NIVEIS[nivel]+' · '+cands.length+' músicas' };
+  tocadas.add(fila[0].spotify_id); ultimaTocada = fila[0].spotify_id;
+  return { uris: fila.map(m => 'spotify:track:'+m.spotify_id), inicio: partida(fila[0], antes), primeira: fila[0].spotify_id, musica: fila[0],
+           nome: NIVEIS[nivel]+' · '+cands.length+' músicas' };
 }
-async function tocarNivel(nivel){
+
+/* Durante o treino, a cada 4 s confere a faixa atual. Quando a fila passa para
+   uma música com ponto de início marcado, pula direto para ele. */
+let embaralhoDesligado = false;
+/* Troca faixa a faixa: o app sabe quando a música acaba e, ~0,7 s antes, manda tocar
+   a próxima do mesmo esforço já no ponto de início marcado. A fila enviada ao
+   Spotify fica só como reserva, caso o app seja suspenso. */
+let faixa = null; // { id, fimPrevisto, restante }
+function agendarFim(m, posicaoMs){
+  faixa = (m && m.duracao_ms) ? { id:m.spotify_id, fimPrevisto: Date.now() + Math.max(3000, m.duracao_ms - posicaoMs) } : null;
+}
+let ultimaFaixa = null, ultimaChecagem = 0, checando = false;
+async function vigiarFaixa(){
+  if(checando || modo() !== 'bpm' || !store.get('sp_tokens', null)) return;
+  if(Date.now() - ultimaChecagem < 4000) return;
+  ultimaChecagem = Date.now(); checando = true;
+  try{
+    const j = await spotify('/me/player/currently-playing');
+    if(!j || !j.item || j.item.id === ultimaFaixa) return;
+    ultimaFaixa = j.item.id;
+    const m = (store.get('musicas', []) || []).find(x => x.spotify_id === j.item.id);
+    let pos = j.progress_ms || 0;
+    const alvo = partida(m);
+    if(alvo > 0 && pos < alvo - 1500){
+      await spotify('/me/player/seek?position_ms='+alvo+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' });
+      pos = alvo;
+    }
+    if(run && !run.pausadoEm) agendarFim(m || { spotify_id:j.item.id, duracao_ms:j.item.duration_ms }, pos);
+    mostrarFaixa();
+  }catch(e){} finally{ checando = false; }
+}
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+async function volume(pct){
+  await spotify('/me/player/volume?volume_percent='+Math.round(pct)+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{ volumeOk = false; });
+}
+async function tocarNivel(nivel, antes){
   const txt = document.getElementById('t-musica-txt');
   if(!store.get('sp_tokens', null)) return;
+  // só desvanece se já havia música tocando (não no primeiro play do treino)
+  const fade = volumeOk && cfgBpm().fade && run && !!ultimaFaixa;
+  if(fade){
+    for(const f of [.7, .45, .2]){ await volume(volumeBase*f); await esperar(250); }
+    if(antes != null) antes = Math.max(0, antes - 800); // compensa o tempo gasto no desvanecimento
+  }
   let body, pl;
   if(modo() === 'bpm'){
-    const c = corpoBpm(nivel);
+    const c = corpoBpm(nivel, antes);
     if(!c){ txt.innerHTML = `<span class="err">Nenhuma música classificada como ${NIVEIS[nivel]}</span>`; return; }
-    body = { uris: c.uris }; pl = { name: c.nome };
+    body = { uris: c.uris }; pl = { name: c.nome, musica: c.musica, inicio: c.inicio };
+    if(c.inicio > 0) body.position_ms = c.inicio;
+    if(!embaralhoDesligado){ embaralhoDesligado = true; await spotify('/me/player/shuffle?state=false'+devQ(), { method:'PUT' }).catch(()=>{}); }
+    ultimaFaixa = c.primeira; ultimaChecagem = Date.now();
   } else {
     pl = (store.get('sp_playlists', {}) || {})[nivel];
     if(!pl) return;
@@ -693,7 +884,9 @@ async function tocarNivel(nivel){
   try{
     try{ await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) }); }
     catch(e){ if(e.status===404){ await prepararDispositivo(); await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) }); } else throw e; }
-    spotify('/me/player/shuffle?state=true'+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{});
+    if(modo() !== 'bpm') spotify('/me/player/shuffle?state=true'+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{});
+    if(pl.musica){ agendarFim(pl.musica, pl.inicio || 0); faixa && (faixa.nivel = nivel); } else faixa = null;
+    if(fade){ (async () => { await esperar(400); for(const f of [.45, .75, 1]){ await volume(volumeBase*f); await esperar(250); } })(); }
     txt.innerHTML = `<b class="${nivel}">♪ ${esc(pl.name)}</b><span class="muted">carregando…</span>`;
     setTimeout(mostrarFaixa, 1800);
   }catch(e){
@@ -738,9 +931,11 @@ function renderConfig(){
   unica.innerHTML = '<option value="">— escolher —</option>' + lista.map(p=>`<option value="${p.id}" ${p.id===plAtual?'selected':''}>${esc(p.name)} (${p.total})</option>`).join('');
   unica.onchange = () => { store.set('bpm_playlist', unica.value); store.set('musicas', []); };
   const c = cfgBpm(), fa = document.getElementById('c-facil-ate'), ma = document.getElementById('c-mod-ate'), db = document.getElementById('c-dobrar');
-  fa.value = c.facilAte; ma.value = c.moderadoAte; db.checked = c.dobrar;
-  const salvarBpm = () => store.set('bpm_cfg', { facilAte:+fa.value || 110, moderadoAte:Math.max(+ma.value || 128, (+fa.value||110)+1), dobrar:db.checked });
-  fa.onchange = ma.onchange = db.onchange = salvarBpm;
+  const pr = document.getElementById('c-preroll'), fd = document.getElementById('c-fade');
+  fa.value = c.facilAte; ma.value = c.moderadoAte; db.checked = c.dobrar; pr.value = c.preroll; fd.checked = c.fade;
+  const salvarBpm = () => store.set('bpm_cfg', { facilAte:+fa.value || 110, moderadoAte:Math.max(+ma.value || 128, (+fa.value||110)+1), dobrar:db.checked,
+    preroll:Math.max(0, Math.min(30, parseInt(pr.value, 10) || 0)), fade:fd.checked });
+  fa.onchange = ma.onchange = db.onchange = pr.onchange = fd.onchange = salvarBpm;
   const n8nIn = document.getElementById('c-n8n');
   n8nIn.placeholder = location.origin + location.pathname.replace(/\/[^\/]*$/, '');
   n8nIn.value = store.get('n8n_base', '') || '';
