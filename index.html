@@ -12,69 +12,9 @@
 <link rel="icon" type="image/png" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/estilo.css?v=22">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg:#F3F0EA; --card:#FFFFFF; --soft:#FBFAF7; --line:#E2DDD3; --line2:#EFEBE3; --txt:#16181D; --mut:#5E636E; --ink:#16181D;
-    --acc:#D63A22; --acc-txt:#B8321D; --ok:#1F6B62; --clara:#F4F2EE;
-    /* preenchimentos dos esforços (barras, faixas, etiquetas) */
-    --f-facil:#4A90C2; --f-moderado:#2E9C8F; --f-ma:#E3A21A; --f-fo:#EE7A2B; --f-maximo:#D63A22;
-    --cond:'Barlow Condensed', 'Arial Narrow', sans-serif;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;height:100%}
-  body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2F6E9E;outline-offset:2px}
-  input,select{font:inherit;font-size:16px;color:var(--txt);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 14px;width:100%;min-height:46px}
-  input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--ink);flex:none}
-  input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc);min-height:0}
-  .screen{display:none;flex-direction:column;min-height:100vh;max-width:520px;margin:0 auto}
-  .screen.on{display:flex}
-  header{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}
-  header h1{font-family:var(--cond);font-size:30px;font-weight:700;margin:0;flex:1;line-height:1.05}
-  .ico{width:44px;height:44px;flex:none;border-radius:22px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
-  .ico svg{width:20px;height:20px}
-  .wrap{padding:8px 20px 28px;flex:1;display:flex;flex-direction:column;gap:14px}
-  h2{font-size:13px;font-weight:600;color:var(--mut);margin:0}
-  .muted{color:var(--mut)}
-  .small{font-size:13px}
-  .cond{font-family:var(--cond)}
-  .btn-main{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 40px);margin:8px 20px 20px;min-height:58px;background:var(--acc);color:#fff;font-weight:700;font-size:18px;border-radius:18px}
-  .btn{background:var(--card);border:1px solid var(--line);padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;min-height:44px}
-  .btn.escuro{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .btn.danger{color:var(--acc-txt)}
-  .btn:disabled{opacity:.5}
-  .row{display:flex;gap:8px;align-items:center}
-  .card{background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
-  .card-h{display:flex;align-items:center;gap:10px}
-  .card-h .i{width:32px;height:32px;border-radius:10px;background:var(--bg);display:grid;place-items:center;flex:none}
-  .card-h .i svg{width:18px;height:18px}
-  .card-h b{flex:1;font-size:16px;font-weight:600}
-  .estado{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
-  .estado::before{content:"";width:8px;height:8px;border-radius:4px;background:#B9B4AA}
-  .estado.on{color:var(--ok)} .estado.on::before{background:var(--f-moderado)}
-  .lista-link{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border-radius:16px;width:100%;text-align:left}
-  .lista-link span{flex:1;display:flex;flex-direction:column;gap:3px}
-  .lista-link b{font-size:15px}
-  .seg-ctl{display:grid;gap:6px;background:#E7E2D8;padding:5px;border-radius:14px}
-  .seg-ctl button{min-height:48px;border-radius:10px;font-weight:600}
-  .seg-ctl button[aria-checked=true]{background:var(--ink);color:#fff}
-  /* texto colorido por esforço: tons escuros, legíveis em fundo claro */
-  .facil{color:#2F6E9E} .moderado{color:#1F7A6F} .moderado_alto{color:#8A5F00} .forte{color:#A84E10} .maximo{color:var(--acc-txt)}
-  .pl-tag{font-size:12px;color:var(--mut);display:block;font-weight:400;margin-top:2px}
-  .chip-esf{display:inline-block;padding:3px 10px;border-radius:10px;font-weight:700;font-size:13px;color:var(--clara)}
-  label.lbl{display:block;font-size:13px;color:var(--mut);margin:4px 0 -4px}
-  .uri{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;background:var(--soft);padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
-  .status{font-size:14px}
-  .status:empty{display:none}
-  .ok{color:var(--ok)} .err{color:var(--acc-txt)}
-  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;max-width:90%;display:none;z-index:9}
-  details summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
-  .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;min-height:44px}
-  .paused #t-band{filter:saturate(.35)}
-  @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
-</style>
 </head>
 <body>
 
@@ -103,38 +43,12 @@
     </section>
     <div id="h-ultimo"></div>
     <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="carregarCatalogo(true)">↻ Atualizar do banco</button><span class="small" id="h-status"></span></div>
+    <p class="small muted" data-fila style="display:none;margin:0"></p>
     <p class="muted small" id="spot-resumo" style="margin:0"></p>
   </div>
+  <div id="h-nav" style="height:84px"></div>
 </section>
 
-<style>
-  .nv-item{display:flex;align-items:center;gap:14px;padding:14px 14px 14px 16px;background:var(--card);border-radius:16px;border:2px solid var(--card);width:100%;text-align:left}
-  .nv-item.vazio{background:none;border:2px dashed #D9D3C7}
-  .nv-badge{font-family:var(--cond);font-weight:800;font-size:26px;width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
-  .nv-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-  .nv-txt b{font-size:16px;font-weight:600}
-  .spark{display:flex;align-items:flex-end;gap:2px;height:30px;width:86px;flex:none}
-  .spark i{border-radius:2px;min-width:2px}
-  .perfil{display:flex;align-items:flex-end;gap:3px}
-  .perfil i{border-radius:4px 4px 0 0;min-width:2px}
-  .stat{background:var(--card);border-radius:14px;padding:12px 12px 10px}
-  .stat b{display:block;font-family:var(--cond);font-weight:700;font-size:30px;line-height:1}
-  .stat span{display:block;font-size:12px;color:var(--mut);margin-top:4px}
-  .et-lista{list-style:none;margin:0;padding:0;background:var(--card);border-radius:18px;overflow:hidden}
-  .et-lista li{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 16px;min-height:42px;border-top:1px solid var(--line2);font-size:14px}
-  .et-lista li:first-child{border-top:0}
-  .et-lista .cor{width:8px;height:22px;border-radius:3px;flex:none}
-  .et-lista .vel{font-family:var(--cond);font-weight:700;font-size:18px}
-  .pgrid{width:100%;border-collapse:separate;border-spacing:4px}
-  .pgrid th{font-size:12px;padding:4px 2px;font-weight:600}
-  .pgrid td{padding:0;border:0}
-  .pgrid input{padding:9px 4px;text-align:center;font-size:16px;min-height:44px}
-  .pgrid .nvh{color:var(--ink);font-family:var(--cond);font-weight:800;font-size:20px;border-radius:10px;text-align:center;width:40px}
-  .seg2{display:grid;grid-template-columns:62px minmax(0,1fr) 54px 44px;gap:6px;align-items:center}
-  .seg2 input,.seg2 select{padding:9px 8px;font-size:16px}
-  .seg2 .v{text-align:center;font-family:var(--cond);font-weight:700;font-size:20px}
-  .seg2 .x{color:var(--acc-txt);font-size:24px;min-height:44px}
-</style>
 
 <!-- RESUMO -->
 <section class="screen" id="s-resumo">
@@ -263,8 +177,8 @@
 <!-- CONFIGURAÇÕES -->
 <section class="screen" id="s-config">
   <header>
-    <button class="ico" onclick="go('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px">v20</span>
+    <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px">v22</span>
   </header>
   <div class="wrap">
     <section class="card" aria-label="Banco de dados">
@@ -275,6 +189,7 @@
       <label class="lbl" for="c-n8n">Endereço dos webhooks</label>
       <input id="c-n8n" autocapitalize="off" spellcheck="false">
       <div class="status" id="c-acesso"></div>
+      <div class="row" data-fila-linha style="flex-wrap:wrap"><span class="small muted" data-fila style="display:none"></span></div>
     </section>
 
     <section class="card" aria-label="Spotify">
@@ -330,6 +245,12 @@
         <label class="lbl maximo" for="c-pl-maximo">Rápida (Moderado alto, Forte e Máximo)</label><select id="c-pl-maximo"></select>
       </div>
       <button class="btn" onclick="carregarPlaylists()">Atualizar lista de playlists</button>
+    </section>
+
+    <section class="card" aria-label="Alerta de descanso">
+      <div class="card-h"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></span><b>Alerta de descanso</b><span class="estado" id="c-est-push">Desligado</span></div>
+      <p class="muted small" style="margin:0">Na musculação, avisa quando o descanso acabar, mesmo com o Ritmo fechado ou a tela bloqueada. Precisa de internet e do app aberto pelo ícone da tela inicial.</p>
+      <div class="row"><button class="btn" id="c-push-btn" onclick="ativarPush()">Ativar alerta</button><button class="btn" onclick="testarPush()">Enviar teste</button></div>
     </section>
 
     <section class="card" aria-label="Trocas e avisos">
@@ -394,1029 +315,86 @@
   <button class="btn-main" onclick="salvarMusicaTela()">Salvar</button>
 </section>
 
-<style>
-  .mus .ini{font-size:12px;color:var(--acc-txt)}
-  .mus{display:grid;grid-template-columns:minmax(0,1fr) 50px 118px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line2)}
-  .mus:first-child{border-top:0}
-  .mus b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mus .a{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mus .bpm{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--cond);font-weight:700;font-size:20px}
-  .mus .bpm small{display:block;font-family:Inter,sans-serif;font-weight:400;font-size:11px;color:var(--mut)}
-  .mus select{padding:8px 6px;font-size:14px;min-height:40px}
-  .chip{padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;min-height:40px}
-  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-</style>
+
+
+<!-- MUSCULAÇÃO -->
+<section class="screen" id="s-musc">
+  <header style="padding-top:20px">
+    <h1 style="font-size:34px">Musculação</h1>
+    <button class="ico" onclick="go('config')" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+  </header>
+  <div class="wrap" style="padding-bottom:96px">
+    <div class="seg-ctl" role="radiogroup" aria-label="Seção" id="m-abas" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <button role="radio" data-aba="treinos" onclick="trocarAbaM('treinos')">Meus treinos</button>
+      <button role="radio" data-aba="programas" onclick="trocarAbaM('programas')">Programas</button>
+      <button role="radio" data-aba="exercicios" onclick="trocarAbaM('exercicios')">Exercícios</button>
+    </div>
+    <div id="m-conteudo" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+  <div id="m-nav"></div>
+</section>
+
+<!-- MUSCULAÇÃO: treino em andamento -->
+<section class="screen" id="s-mtreino">
+  <div id="mt-banda" style="padding:16px 20px 18px;display:flex;flex-direction:column;gap:8px">
+    <div class="row" style="gap:10px">
+      <button class="ico m-ico-banda" onclick="sairDaSessao()" aria-label="Voltar (o treino continua)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span id="mt-tempo" class="cond" style="flex:1;text-align:center;font-weight:700;font-size:26px;font-variant-numeric:tabular-nums">00:00:00</span>
+      <button class="ico m-ico-banda" id="mt-som" onclick="toggleSom();renderSessao()" aria-label="Ligar ou desligar sons"></button>
+    </div>
+    <span id="mt-etiqueta" style="align-self:flex-start;font-size:13px;font-weight:700;background:#16181D;color:#fff;padding:5px 12px;border-radius:20px"></span>
+    <h1 id="mt-nome" class="cond" style="margin:0;font-weight:700;font-size:32px;line-height:1.05"></h1>
+    <div id="mt-progbar" role="progressbar" aria-label="Progresso do treino" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:8px;background:rgba(22,24,29,.16);border-radius:4px;overflow:hidden"><div id="mt-prog" style="width:0;height:100%;background:#16181D"></div></div>
+  </div>
+  <div class="wrap" id="mt-lista" style="gap:12px"></div>
+  <button class="btn-main" onclick="finalizarTreinoM()">Finalizar treino</button>
+</section>
+
+<!-- MUSCULAÇÃO: exercício -->
+<section class="screen" id="s-mex">
+  <header><button class="ico" onclick="voltarDoExercicio()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="small muted" id="mx-sub" style="flex:1"></span></header>
+  <div class="wrap" id="mx-conteudo"></div>
+</section>
+
+<!-- MUSCULAÇÃO: editar treino -->
+<section class="screen" id="s-medit">
+  <header><button class="ico" onclick="go('musc')" aria-label="Voltar sem salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="me-titulo">Treino</h1></header>
+  <div class="wrap">
+    <label class="lbl" for="me-nome">Nome</label><input id="me-nome" maxlength="80">
+    <div id="me-lista" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button class="btn" onclick="abrirEscolha('editar')">+ Adicionar exercício</button>
+    <button class="btn danger" onclick="excluirTreinoM()">Excluir este treino</button>
+  </div>
+  <button class="btn-main" style="background:var(--ink)" onclick="salvarEdicao()">Salvar treino</button>
+</section>
+
+<!-- MUSCULAÇÃO: escolher exercício -->
+<section class="screen" id="s-mescolher">
+  <header><button class="ico" onclick="go(escolhaPara==='trocar'?'mex':'medit')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="mes-titulo">Escolher</h1></header>
+  <div class="wrap" id="mes-lista"></div>
+</section>
+
+<!-- MUSCULAÇÃO: treino concluído -->
+<section class="screen" id="s-mfim" style="background:#16181D;color:#fff;max-width:none">
+  <div style="max-width:520px;margin:0 auto;width:100%;padding:28px 20px;display:flex;flex-direction:column;gap:20px">
+    <div class="row" style="gap:12px;padding-top:12px">
+      <span aria-hidden="true" style="width:44px;height:44px;flex:none;border-radius:22px;background:#2E9C8F;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></span>
+      <div><div class="cond" style="font-weight:700;font-size:32px;line-height:1">Treino concluído</div><div id="mf-sub" style="font-size:14px;color:#C9CCD3;margin-top:4px"></div></div>
+    </div>
+    <div id="mf-stats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
+    <ul id="mf-ex" class="m-fim-ex"></ul>
+    <p id="mf-salvo" class="small" style="color:#C9CCD3;margin:0"></p>
+    <button class="btn-main" style="width:100%;margin:0" onclick="go('musc')">Concluir</button>
+  </div>
+</section>
 
 <div class="toast" id="toast" role="status"></div>
-<script>
-/* ---------- armazenamento (com fallback em memória) ---------- */
-const mem = {};
-const store = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? (k in mem ? mem[k] : d) : JSON.parse(v); }catch(e){ return k in mem ? mem[k] : d; } },
-  set(k, v){ mem[k] = v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
-  del(k){ delete mem[k]; try{ localStorage.removeItem(k); }catch(e){} }
-};
-
-/* Classes de esforço (o nome NIVEIS ficou por compatibilidade com o resto do código) */
-const NIVEIS = { facil:'Fácil', moderado:'Moderado', moderado_alto:'Moderado Alto', forte:'Forte', maximo:'Máximo' };
-const ORDEM_ESF = ['facil','moderado','moderado_alto','forte','maximo'];
-/* Músicas: três ritmos. Moderado Alto, Forte e Máximo tocam o mesmo grupo (rápidas). */
-const GRUPOS = ['facil','moderado','maximo'];
-const NOME_GRUPO = { facil:'Fácil', moderado:'Moderado', maximo:'Rápida' };
-const grupo = e => ({ moderado_alto:'maximo', forte:'maximo' })[e] || e;
-const ALTURA = { facil:36, moderado:52, moderado_alto:68, forte:84, maximo:100 };
-document.documentElement.style.setProperty('--ma', '#ffc107');
-document.documentElement.style.setProperty('--fo', '#f28c28');
-
-/* Velocidade de cada etapa: um número em km/h (a maior do intervalo). */
-function velMax(v){
-  if(typeof v === 'number') return v;
-  const nums = String(v || '').replace(/,/g, '.').match(/\d+(\.\d+)?/g);
-  return nums ? Math.max(...nums.map(Number)) : 0;
-}
-const fmtNum = (n, casas=1) => (Number.isInteger(n) ? String(n) : n.toFixed(casas)).replace('.', ',');
-const fmtVel = v => fmtNum(velMax(v)) + ' km/h';
-const falaVel = v => fmtNum(velMax(v)) + ' quilômetros por hora';
-let atual = null, editando = null;   // atual = treino escolhido (id do catálogo)
-let durSel = store.get('dur_sel', 15);   // duração escolhida (10, 15 ou 25)
-let nivelSel = store.get('nivel_sel', null);
-let som = store.get('som', true);          // bipes
-let voltarDe = 'home';                     // de onde se abriu a lista de músicas
-/* preenchimento (fundo) de cada esforço: barras, faixa do treino, etiquetas */
-const FILL = { facil:'#4A90C2', moderado:'#2E9C8F', moderado_alto:'#E3A21A', forte:'#EE7A2B', maximo:'#D63A22' };
-const ICO_SOM_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>';
-const ICO_SOM_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
-const ICO_PAUSA = '<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1.5"/><rect x="14" y="4" width="4" height="16" rx="1.5"/></svg>';
-const ICO_PLAY = '<svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
-/* texto escuro ou claro, conforme o fundo (cores de nível vêm do banco) */
-function corTexto(hex){
-  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex||'')); if(!m) return 'var(--ink)';
-  const [r,g,b] = [0,2,4].map(i => { const c = parseInt(m[1].substr(i,2),16)/255; return c <= .03928 ? c/12.92 : ((c+.055)/1.055)**2.4; });
-  const L = .2126*r + .7152*g + .0722*b;
-  return (L + .05) / (0.011 + .05) >= (1.05) / (L + .05) ? 'var(--ink)' : '#FFFFFF';
-}
-/* gráfico em degraus: largura = duração, altura = velocidade */
-function barrasPerfil(segs, opac){
-  const max = Math.max(...segs.map(x => velMax(x.vel) || 0), 1);
-  return segs.map((x,i) => `<i data-i="${i}" style="flex:${x.dur} 1 0;height:${Math.max(8, Math.round((velMax(x.vel)||0)/max*100))}%;background:${FILL[x.nivel]};opacity:${opac ? opac(i) : 1}"></i>`).join('');
-}
-
-/* ---------- navegação ---------- */
-function go(s){
-  const antes = document.querySelector('.screen.on');
-  if(s==='musicas' && antes && antes.id !== 's-musica' && antes.id !== 's-musicas') voltarDe = antes.id.slice(2);
-  document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));
-  document.getElementById('s-'+s).classList.add('on');
-  window.scrollTo(0,0);
-  if(s==='home') renderHome();
-  if(s==='params') renderParams();
-  if(s==='config') renderConfig();
-  if(s==='musicas') renderMusicas();
-}
-
-/* ---------- modo BPM ---------- */
-const modo = () => store.get('modo', 'bpm');
-const cfgBpm = () => {
-  const c = Object.assign({ facilAte:110, moderadoAte:125, dobrar:false, preroll:6, fade:true }, store.get('bpm_cfg', {}) || {});
-  c.moderadoAte = Math.max(c.moderadoAte, c.facilAte + 1);
-  return c;
-};
-const prerollMs = () => Math.max(0, Math.min(30, +cfgBpm().preroll || 0)) * 1000;
-/* ponto real de partida: alguns segundos antes do ponto marcado, para a entrada no trecho forte soar natural */
-const partida = (m, antes) => (m && m.inicio_ms > 0) ? Math.max(0, m.inicio_ms - (antes ?? prerollMs())) : 0;
-function nivelDe(m){
-  if(m.nivel_manual) return grupo(m.nivel_manual);
-  if(m.bpm == null) return null;
-  const c = cfgBpm(); let b = +m.bpm;
-  if(c.dobrar && b < 90) b *= 2;
-  return b <= c.facilAte ? 'facil' : b <= c.moderadoAte ? 'moderado' : 'maximo';
-}
-/* Valores padrão embutidos na página: valem em qualquer aparelho, sem precisar preencher.
-   O que for digitado na configuração tem prioridade sobre eles. */
-const N8N_PADRAO = 'https://n8n.c2m2.tech/webhook';
-const CLIENT_ID_PADRAO = '0e5338340a0d4a8cbd958f7a7d63a98b';
-const clientId = () => (store.get('sp_client', '') || '').trim() || CLIENT_ID_PADRAO;
-function n8nUrl(p){
-  const base = (store.get('n8n_base', '') || '').trim() || N8N_PADRAO;
-  return base.replace(/\/$/, '') + '/' + p;
-}
-async function n8n(p, opts={}){
-  const chave = (store.get('n8n_chave', '') || '').trim();
-  if(!chave) throw new Error('digite a chave de acesso em Configurações (engrenagem)');
-  // text/plain evita a pré-verificação de CORS (OPTIONS); o n8n lê o JSON do corpo
-  const headers = opts.body ? { 'Content-Type':'text/plain;charset=UTF-8' } : {};
-  let url = n8nUrl(p), body = opts.body;
-  // a chave vai no corpo dos POST e na URL dos GET (cabeçalho próprio exigiria pré-verificação de CORS)
-  if(body){ const o = JSON.parse(body); o.chave = chave; body = JSON.stringify(o); }
-  else url += (url.includes('?') ? '&' : '?') + 'chave=' + encodeURIComponent(chave);
-  let r;
-  try{ r = await fetch(url, { ...opts, body, headers }); }
-  catch(e){ throw new Error('sem resposta válida do n8n em ' + url.split('?')[0] + '. Se a chave de acesso foi digitada agora, confira se está certa. Senão, veja se o endereço abre no Safari do celular e se o fluxo está ativo; em Executions do n8n aparece o erro, se houver.'); }
-  const txt = await r.text(); let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){}
-  if(!r.ok) throw new Error((j && (j.message || j.erro)) || ('n8n respondeu HTTP '+r.status));
-  return j;
-}
-function contagemNiveis(){
-  const ms = store.get('musicas', []) || [], c = { facil:0, moderado:0, maximo:0, sem:0 };
-  ms.forEach(m => { const n = nivelDe(m); c[n || 'sem']++; });
-  return c;
-}
-
-async function sincronizar(){
-  const st = document.getElementById('c-sync');
-  const plId = document.getElementById('c-pl-unica').value;
-  if(!plId){ st.innerHTML = '<span class="err">Escolha a playlist.</span>'; return; }
-  try{
-    st.textContent = 'Lendo a playlist no Spotify…';
-    let url = '/playlists/'+plId+'/items?limit=50', tracks = [];
-    while(url){
-      const j = await spotify(url);
-      (j.items || []).forEach(it => {
-        const t = it.item || it.track;
-        if(!t || t.type !== 'track' || !t.id) return;
-        tracks.push({ spotify_id:t.id, nome:t.name, artistas:(t.artists||[]).map(a=>a.name).join(', '),
-                      isrc:(t.external_ids && t.external_ids.isrc) || null, duracao_ms:t.duration_ms || null });
-      });
-      url = j.next ? j.next.replace('https://api.spotify.com/v1','') : null;
-    }
-    if(!tracks.length){ st.innerHTML = '<span class="err">A playlist está vazia ou não pôde ser lida.</span>'; return; }
-    const syncId = Date.now(), LOTE = 25;
-    let consultadas = 0, achadas = 0;
-    for(let i=0; i<tracks.length; i+=LOTE){
-      st.textContent = `Buscando BPM… ${Math.min(i+LOTE, tracks.length)} de ${tracks.length}`;
-      const r = await n8n('esteira-sync', { method:'POST', body:JSON.stringify({ playlist_id:plId, sync_id:syncId, tracks:tracks.slice(i, i+LOTE) }) });
-      consultadas += (r && r.consultadas) || 0; achadas += (r && r.achadas) || 0;
-    }
-    await carregarMusicas();
-    const c = contagemNiveis();
-    st.innerHTML = `<span class="ok">Pronto: ${tracks.length} músicas (${consultadas} consultadas agora, ${achadas} com BPM no Deezer).</span><br>
-      ${GRUPOS.map(k => `<span class="${k}">${NOME_GRUPO[k]} ${c[k]}</span>`).join(' · ')}${c.sem ? ` · <span class="muted">sem BPM ${c.sem}</span>` : ''}`;
-  }catch(e){ st.innerHTML = `<span class="err">Erro: ${esc(e.message)}</span>`; }
-}
-
-async function carregarMusicas(mostrar){
-  const plId = store.get('bpm_playlist', '');
-  if(!plId) return;
-  try{
-    const r = await n8n('esteira-musicas?playlist='+encodeURIComponent(plId));
-    store.set('musicas', (r && r.musicas) || []);
-    if(mostrar){ renderMusicas(); toast('Lista atualizada.'); }
-  }catch(e){ if(mostrar) toast('Erro: '+e.message); }
-}
-
-let filtroMus = 'todas';
-function renderMusicas(){
-  const ms = store.get('musicas', []) || [], c = contagemNiveis();
-  const chips = [['todas','Todas '+ms.length], ...GRUPOS.map(k => [k, NOME_GRUPO[k]+' '+c[k]]), ['sem','Sem BPM '+c.sem]];
-  document.getElementById('m-filtros').innerHTML = chips.map(([k,l]) => `<button class="chip ${filtroMus===k?'on':''}" onclick="filtroMus='${k}';renderMusicas()">${l}</button>`).join('');
-  const lista = ms.filter(m => filtroMus==='todas' || (nivelDe(m) || 'sem') === filtroMus)
-                  .sort((a,b) => (a.bpm ?? 999) - (b.bpm ?? 999));
-  document.getElementById('m-lista').innerHTML = lista.map(m => {
-    const auto = m.nivel_manual ? null : nivelDe(m);
-    const ops = [['', 'Auto'+(auto ? ' · '+NOME_GRUPO[auto] : '')], ...Object.entries(NOME_GRUPO)]
-      .map(([k,l]) => `<option value="${k}" ${grupo(m.nivel_manual||'')===k?'selected':''}>${l}</option>`).join('');
-    const n = nivelDe(m);
-    const ini = m.inicio_ms > 0 ? `<div class="ini">▶ começa em ${mmssMs(m.inicio_ms)}</div>` : '';
-    return `<div class="mus"><div onclick="abrirMusica('${esc(m.spotify_id)}')" style="cursor:pointer"><b class="${n||''}">${esc(m.nome)}</b><div class="a">${esc(m.artistas||'')}</div>${ini}</div>
-      <div class="bpm">${m.bpm != null ? Math.round(m.bpm) : '–'}<small>${esc(m.bpm_fonte || '')}</small></div>
-      <select onchange="definirNivel('${esc(m.spotify_id)}', this.value)">${ops}</select></div>`;
-  }).join('') || '<p class="muted">Nenhuma música. Sincronize a playlist na configuração.</p>';
-}
-async function salvarMusica(id, patch){
-  const ms = store.get('musicas', []) || [], m = ms.find(x => x.spotify_id === id);
-  if(m){ Object.assign(m, patch); store.set('musicas', ms); }
-  await n8n('esteira-nivel', { method:'POST', body:JSON.stringify({ spotify_id:id, ...patch }) });
-}
-async function definirNivel(id, nivel){
-  try{ const p = salvarMusica(id, { nivel_manual:nivel || null }); renderMusicas(); await p; }
-  catch(e){ toast('Não salvou no Supabase: '+e.message); }
-}
-
-/* ---------- tela de ajuste de uma música ---------- */
-const mmssMs = ms => { const s = Math.round((ms||0)/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
-function lerInicio(){
-  const v = document.getElementById('em-inicio').value.trim().replace(',', ':').replace('.', ':');
-  if(!v) return 0;
-  const p = v.split(':').map(x => parseInt(x, 10));
-  if(p.some(isNaN)) return NaN;
-  const s = p.length === 1 ? p[0] : p[0]*60 + p[1];
-  return s >= 0 ? s*1000 : NaN;
-}
-let musEdit = null;
-function abrirMusica(id){
-  const m = (store.get('musicas', []) || []).find(x => x.spotify_id === id);
-  if(!m) return;
-  musEdit = m;
-  document.getElementById('em-nome').textContent = m.nome;
-  document.getElementById('em-art').textContent = m.artistas || '';
-  document.getElementById('em-bpm').innerHTML = m.bpm != null ? `<b>${Math.round(m.bpm)} BPM</b> <span class="muted small">(${esc(m.bpm_fonte||'')})</span>` : '<span class="muted">sem BPM</span>';
-  const auto = (() => { const c = {...m, nivel_manual:null}; return nivelDe(c); })();
-  document.getElementById('em-nivel').innerHTML = [['', 'Auto'+(auto ? ' · '+NOME_GRUPO[auto] : '')], ...Object.entries(NOME_GRUPO)]
-    .map(([k,l]) => `<option value="${k}" ${grupo(m.nivel_manual||'')===k?'selected':''}>${l}</option>`).join('');
-  document.getElementById('em-inicio').value = mmssMs(m.inicio_ms || 0);
-  document.getElementById('em-status').textContent = '';
-  go('musica');
-}
-function ajustarInicio(d){
-  const ms = lerInicio();
-  document.getElementById('em-inicio').value = mmssMs(Math.max(0, (isNaN(ms) ? 0 : ms) + d*1000));
-}
-async function ouvirMusica(pos){
-  const st = document.getElementById('em-status');
-  const ms = pos === null ? lerInicio() : pos;
-  if(isNaN(ms)){ st.innerHTML = '<span class="err">Tempo inválido. Use o formato 1:25.</span>'; return; }
-  try{
-    await prepararDispositivo();
-    if(!deviceId){ st.innerHTML = AVISO_SPOTIFY; return; }
-    await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify({ uris:['spotify:track:'+musEdit.spotify_id], position_ms:ms }) });
-    st.innerHTML = `<span class="ok">Tocando a partir de ${mmssMs(ms)}</span>`;
-  }catch(e){ st.innerHTML = /NO_ACTIVE_DEVICE/.test(e.message) || e.status===404 ? AVISO_SPOTIFY : `<span class="err">${esc(e.message)}</span>`; }
-}
-async function marcarAtual(){
-  const st = document.getElementById('em-status');
-  try{
-    const j = await spotify('/me/player/currently-playing');
-    if(!j || !j.item){ st.innerHTML = '<span class="err">Nada tocando no Spotify agora.</span>'; return; }
-    if(j.item.id !== musEdit.spotify_id){ st.innerHTML = `<span class="err">Está tocando outra música (${esc(j.item.name)}). Use "Ouvir do começo" primeiro.</span>`; return; }
-    document.getElementById('em-inicio').value = mmssMs(j.progress_ms);
-    st.innerHTML = `<span class="ok">Marcado em ${mmssMs(j.progress_ms)}. Ajuste com ±5s se precisar e salve.</span>`;
-  }catch(e){ st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
-}
-async function salvarMusicaTela(){
-  const st = document.getElementById('em-status');
-  const ms = lerInicio();
-  if(isNaN(ms)){ st.innerHTML = '<span class="err">Tempo inválido. Use o formato 1:25.</span>'; return; }
-  if(musEdit.duracao_ms && ms >= musEdit.duracao_ms){ st.innerHTML = '<span class="err">O ponto passa do fim da música.</span>'; return; }
-  try{
-    await salvarMusica(musEdit.spotify_id, { nivel_manual: document.getElementById('em-nivel').value || null, inicio_ms: ms });
-    toast('Salvo.'); go('musicas');
-  }catch(e){ st.innerHTML = `<span class="err">Não salvou: ${esc(e.message)}</span>`; }
-}
-function toast(msg, ms=3500){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', ms); }
-const mmss = s => { s=Math.max(0,Math.ceil(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
-const minLabel = s => { const m=s/60; return (Number.isInteger(m)? m : m.toFixed(1).replace('.',','))+"'"; };
-const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-/* ---------- catálogo (Supabase via n8n) ---------- */
-let catalogo = store.get('catalogo', null);
-async function carregarCatalogo(avisar){
-  const st = document.getElementById('h-status');
-  try{
-    if(avisar) st.innerHTML = '<span class="muted">carregando…</span>';
-    const c = await n8n('esteira-catalogo');
-    if(!c || !Array.isArray(c.treinos)) throw new Error('resposta inesperada do n8n');
-    catalogo = c; store.set('catalogo', c);
-    if(avisar) st.innerHTML = '<span class="ok">atualizado</span>';
-  }catch(e){ if(avisar) st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
-  const ativa = document.querySelector('.screen.on');
-  if(ativa){ const id = ativa.id.slice(2); if(['home','params','config'].includes(id)) go(id); }
-}
-const velDe = (nivel, esf) => {
-  const v = catalogo && catalogo.velocidades.find(x => x.nivel === nivel && x.esforco === esf);
-  return v ? Number(v.velocidade) : null;
-};
-const treinoPorId = id => catalogo && catalogo.treinos.find(t => t.id === id);
-const nivelInfo = n => (catalogo && catalogo.niveis.find(x => x.nivel === n)) || { nivel:n, nome:'Nível '+n, cor:'#555' };
-/* Converte as etapas do banco no formato usado pelo relógio do treino */
-function segsDe(t){ return t.etapas.map(e => ({ dur:e.duracao_s, vel:velDe(t.nivel, e.esforco), nivel:e.esforco })); }
-function situacao(t){
-  const tot = t.etapas.reduce((a,e) => a + e.duracao_s, 0);
-  const semVel = t.etapas.filter(e => velDe(t.nivel, e.esforco) == null).map(e => NIVEIS[e.esforco]);
-  const msgs = [];
-  if(!t.etapas.length) msgs.push('sem etapas cadastradas');
-  else if(tot !== t.duracao_min*60) msgs.push(`as etapas somam ${mmss(tot)}, mas o treino é de ${t.duracao_min}:00`);
-  if(semVel.length) msgs.push('falta velocidade para ' + [...new Set(semVel)].join(', ') + ' no nível ' + t.nivel);
-  return { ok: !msgs.length, msgs, tot };
-}
-
-/* ---------- início: duração + nível ---------- */
-function renderHome(){
-  document.getElementById('h-duracoes').innerHTML = [10, 15, 25].map(d =>
-    `<button role="radio" aria-checked="${d===durSel}" onclick="escolherDur(${d})"><span class="cond" style="font-weight:700;font-size:28px">${d}</span> <span style="font-size:13px">min</span></button>`).join('');
-  const h = document.getElementById('h-cat');
-  const lista = document.getElementById('h-niveis');
-  if(!catalogo){
-    h.textContent = '';
-    lista.innerHTML = '<div class="card"><b>Catálogo não carregado</b><span class="muted small">Confira a chave de acesso em Configurações e toque em "Atualizar do banco".</span></div>';
-  } else {
-    const ts = catalogo.treinos.filter(t => t.duracao_min === durSel);
-    h.textContent = `${ts.filter(t => situacao(t).ok).length} de ${ts.length} prontos`;
-    lista.innerHTML = ts.map(t => {
-      const n = nivelInfo(t.nivel), sit = situacao(t);
-      if(!sit.ok) return `<div class="nv-item vazio">
-          <span class="nv-badge" style="background:#E7E2D8;color:var(--mut)">${t.nivel}</span>
-          <span class="nv-txt"><b class="muted">${esc(n.nome)}</b><span class="muted small">${t.etapas.length ? 'Etapas ou velocidades incompletas' : 'Etapas ainda não cadastradas'}</span></span>
-          <button class="btn" style="border:0;color:var(--acc-txt);padding:10px 4px" onclick="atual='${t.id}';abrirEditor()">Cadastrar</button></div>`;
-      const segs = segsDe(t), prev = calcularResumo({ segs, total:sit.tot }, sit.tot);
-      const sel = t.nivel === nivelSel;
-      return `<button class="nv-item" style="border-color:${sel ? 'var(--ink)' : 'var(--card)'}" onclick="escolherNivel(${t.nivel},'${t.id}')">
-          <span class="nv-badge" style="background:${esc(n.cor)};color:${corTexto(n.cor)}">${t.nivel}</span>
-          <span class="nv-txt"><b>${esc(n.nome)}</b><span class="muted small">${prev.km.toFixed(2).replace('.', ',')} km · média ${prev.media.toFixed(1).replace('.', ',')} km/h</span></span>
-          <span class="spark perfil" aria-hidden="true">${barrasPerfil(segs)}</span></button>`;
-    }).join('');
-  }
-  const u = store.get('ultimo', null);
-  document.getElementById('h-ultimo').innerHTML = u ? `<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--ink);color:#fff">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
-      <span style="flex:1;font-size:14px;line-height:1.35">Último treino: <b>${esc(u.nome)}</b><br><span style="color:#C9CCD3">${u.km} km · média ${u.media} km/h · ${esc(u.data)}</span></span></div>` : '';
-  const sp = store.get('sp_tokens', null);
-  document.getElementById('spot-resumo').innerHTML = sp ? '' :
-    `Spotify não conectado. <a href="#" onclick="go('config');return false" style="color:var(--acc-txt)">Conectar</a>`;
-}
-function escolherDur(d){ durSel = d; store.set('dur_sel', d); renderHome(); }
-function escolherNivel(n, id){ nivelSel = n; store.set('nivel_sel', n); abrir(id); }
-
-function abrir(id){
-  const t = treinoPorId(id); if(!t) return;
-  atual = id;
-  const n = nivelInfo(t.nivel);
-  document.getElementById('r-sub').textContent = `HIT ${t.duracao_min} min`;
-  document.getElementById('r-titulo').textContent = `Nível ${t.nivel} · ${n.nome}`;
-  const segs = segsDe(t), sit = situacao(t);
-  const prev = calcularResumo({ segs, total:sit.tot }, sit.tot);
-  const est = (v, r) => `<div class="stat"><b>${v}</b><span>${r}</span></div>`;
-  document.getElementById('r-stats').innerHTML = est(mmss(sit.tot), 'duração') +
-    est(sit.ok ? prev.km.toFixed(2).replace('.', ',') + '<span style="display:inline;font-size:16px;color:inherit"> km</span>' : '–', 'distância prevista') +
-    est(sit.ok ? prev.media.toFixed(1).replace('.', ',') : '–', 'média km/h');
-  document.getElementById('r-perfil').innerHTML = segs.length ? barrasPerfil(segs) : '';
-  const tot = Math.max(sit.tot, 60), marcas = [0, 1/3, 2/3, 1].map(f => Math.round(tot*f/60) + "'");
-  document.getElementById('r-eixo').innerHTML = marcas.map(m => `<span>${m}</span>`).join('');
-  const usados = ORDEM_ESF.filter(k => segs.some(x => x.nivel === k));
-  document.getElementById('r-legenda').innerHTML = usados.map(k => { const v = velDe(t.nivel, k);
-    return `<span style="display:flex;align-items:center;gap:6px;font-size:13px"><span style="width:10px;height:10px;border-radius:3px;background:${FILL[k]}"></span>${NIVEIS[k]} <b>${v != null ? fmtNum(v) : '?'}</b></span>`; }).join('');
-  let ac = 0;
-  document.getElementById('r-tabela').innerHTML = segs.map(x => {
-    const a = ac; ac += x.dur;
-    return `<li><span class="muted" style="font-variant-numeric:tabular-nums">${minLabel(a).replace("'","")}' – ${minLabel(ac)}</span>
-      <span style="display:flex;align-items:center;gap:8px"><span class="cor" style="background:${FILL[x.nivel]}"></span>${NIVEIS[x.nivel]}</span>
-      <span class="vel">${x.vel != null ? fmtNum(x.vel) : '<span class="err">?</span>'} <span class="muted" style="font-family:Inter,sans-serif;font-weight:500;font-size:12px">km/h</span></span></li>`;
-  }).join('') || '<li><span class="muted" style="grid-column:1/-1">Nenhuma etapa. Toque no lápis para cadastrar.</span></li>';
-  const cont = contagemNiveis(), pls = store.get('sp_playlists', {});
-  const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
-  document.getElementById('r-prev').innerHTML = modo()==='bpm'
-    ? `${ico}<span>Músicas por ritmo: ${cont.facil} fáceis · ${cont.moderado} moderadas · ${cont.maximo} rápidas</span>`
-    : `${ico}<span>Três playlists: ${['facil','moderado','maximo'].filter(k => pls[k]).length} de 3 escolhidas</span>`;
-  document.getElementById('r-aviso').innerHTML = sit.ok ? (t.observacao ? `<span class="muted">${esc(t.observacao)}</span>` : '') : `<span class="err">${esc(sit.msgs.join('; '))}. Toque no lápis para completar.</span>`;
-  document.getElementById('r-ir').style.display = sit.ok ? '' : 'none';
-  go('resumo');
-}
-
-/* ---------- editor de etapas (duração + esforço) ---------- */
-function abrirEditor(){
-  const t = treinoPorId(atual); if(!t) return;
-  editando = { id:t.id, nivel:t.nivel, duracao_min:t.duracao_min, etapas: t.etapas.map(e => ({ ...e })) };
-  if(!editando.etapas.length) editando.etapas.push({ duracao_s:60, esforco:'facil' });
-  document.getElementById('e-titulo').textContent = t.nome;
-  document.getElementById('e-status').textContent = '';
-  renderSegs(); go('editor');
-}
-function renderSegs(){
-  document.getElementById('e-segs').innerHTML = editando.etapas.map((e,i) => {
-    const v = velDe(editando.nivel, e.esforco);
-    return `<div class="seg2">
-      <input inputmode="decimal" value="${String(e.duracao_s/60).replace('.',',')}" onchange="editSeg(${i},'dur',this.value)" aria-label="Minutos">
-      <select class="${e.esforco}" onchange="editSeg(${i},'esf',this.value)" aria-label="Esforço">${ORDEM_ESF.map(k => `<option value="${k}" ${k===e.esforco?'selected':''}>${NIVEIS[k]}</option>`).join('')}</select>
-      <span class="v">${v != null ? fmtNum(v) : '<span class="err" title="sem parâmetro">?</span>'}</span>
-      <button class="x" onclick="delSeg(${i})" aria-label="Remover">×</button>
-    </div>`;
-  }).join('');
-  const tot = editando.etapas.reduce((a,e) => a + e.duracao_s, 0), alvo = editando.duracao_min*60;
-  const semVel = editando.etapas.some(e => velDe(editando.nivel, e.esforco) == null);
-  document.getElementById('e-total').innerHTML = `Total ${mmss(tot)} de ${mmss(alvo)} ` +
-    (tot === alvo ? '<span class="ok">✓</span>' : `<span class="err">(${tot < alvo ? 'faltam' : 'sobram'} ${mmss(Math.abs(alvo-tot))})</span>`) +
-    (semVel ? ' · <span class="err">"?" = cadastre a velocidade em Velocidades</span>' : '');
-}
-function editSeg(i,k,v){
-  if(k==='dur'){ const m = parseFloat(String(v).replace(',','.')); editando.etapas[i].duracao_s = Math.max(5, Math.round((isNaN(m)?1:m)*60)); }
-  else editando.etapas[i].esforco = v;
-  renderSegs();
-}
-function addSeg(){ const u = editando.etapas[editando.etapas.length-1]; editando.etapas.push(u ? { ...u } : { duracao_s:60, esforco:'facil' }); renderSegs(); }
-function delSeg(i){ editando.etapas.splice(i,1); renderSegs(); }
-async function salvarEditor(){
-  const st = document.getElementById('e-status');
-  const tot = editando.etapas.reduce((a,e) => a + e.duracao_s, 0);
-  if(tot !== editando.duracao_min*60 && !confirm(`As etapas somam ${mmss(tot)}, e o treino é de ${editando.duracao_min}:00. Salvar mesmo assim?`)) return;
-  try{
-    st.innerHTML = '<span class="muted">salvando…</span>';
-    await n8n('esteira-treino', { method:'POST', body:JSON.stringify({ id:editando.id, etapas:editando.etapas.map(e => ({ duracao_s:e.duracao_s, esforco:e.esforco })) }) });
-    const t = treinoPorId(editando.id);
-    t.etapas = editando.etapas.map((e,i) => ({ ordem:i+1, duracao_s:e.duracao_s, esforco:e.esforco }));
-    store.set('catalogo', catalogo);
-    toast('Etapas salvas.'); abrir(editando.id);
-  }catch(e){ st.innerHTML = `<span class="err">Não salvou: ${esc(e.message)}</span>`; }
-}
-
-/* ---------- parâmetros nível × esforço ---------- */
-function renderParams(){
-  const g = document.getElementById('p-grid');
-  if(!catalogo){ g.innerHTML = '<tr><td class="muted">Catálogo não carregado.</td></tr>'; return; }
-  g.innerHTML = '<tr><th></th>' + ORDEM_ESF.map(k => `<th class="${k}">${NIVEIS[k]}</th>`).join('') + '</tr>' +
-    catalogo.niveis.map(n => '<tr><td class="nvh" style="background:' + esc(n.cor) + ';color:' + corTexto(n.cor) + '">' + n.nivel + '</td>' +
-      ORDEM_ESF.map(k => { const v = velDe(n.nivel, k);
-        return `<td><input inputmode="decimal" value="${v != null ? fmtNum(v) : ''}" placeholder="–" onchange="salvarParam(${n.nivel},'${k}',this)" aria-label="Nível ${n.nivel}, ${NIVEIS[k]}"></td>`; }).join('') + '</tr>').join('');
-}
-async function salvarParam(nivel, esf, inp){
-  const st = document.getElementById('p-status');
-  const txt = inp.value.trim().replace(',', '.');
-  const v = txt === '' ? null : Number(txt);
-  if(v !== null && (!Number.isFinite(v) || v <= 0 || v > 30)){ st.innerHTML = '<span class="err">Use um número entre 0 e 30.</span>'; return; }
-  try{
-    await n8n('esteira-velocidade', { method:'POST', body:JSON.stringify({ nivel, esforco:esf, velocidade:v }) });
-    catalogo.velocidades = catalogo.velocidades.filter(x => !(x.nivel === nivel && x.esforco === esf));
-    if(v !== null) catalogo.velocidades.push({ nivel, esforco:esf, velocidade:Math.round(v*10)/10 });
-    store.set('catalogo', catalogo);
-    st.innerHTML = `<span class="ok">Nível ${nivel} · ${NIVEIS[esf]}: ${v === null ? 'removido' : fmtNum(Math.round(v*10)/10) + ' km/h'}</span>`;
-  }catch(e){ st.innerHTML = `<span class="err">Não salvou: ${esc(e.message)}</span>`; }
-}
-
-/* ---------- execução do treino ---------- */
-let run = null; // {segs, inicio, pausadoEm, acumuladoPausa, idx, tick}
-let wakeLock = null;
-
-async function pedirWakeLock(){ try{ if('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){} }
-document.addEventListener('visibilitychange', ()=>{ if(run && !run.pausadoEm && document.visibilityState==='visible') pedirWakeLock(); });
-
-async function iniciar(){
-  const tc = treinoPorId(atual); if(!tc || !situacao(tc).ok) return;
-  const t = { nome:tc.nome, segs:segsDe(tc) };
-  run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:Date.now()+CONTAGEM*1000, pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1, contAvisado:null };
-  run.nome = t.nome;
-  document.getElementById('t-titulo').textContent = `HIT ${tc.duracao_min} min · Nível ${tc.nivel}`;
-  document.getElementById('t-bars').innerHTML = barrasPerfil(t.segs, () => .35);
-  document.getElementById('som-btn').innerHTML = som ? ICO_SOM_ON : ICO_SOM_OFF;
-  document.getElementById('t-pausa').innerHTML = ICO_PAUSA;
-  document.getElementById('t-hint').textContent = 'Restam nesta etapa';
-  pintarEtapa(t.segs[0], 0, t.segs.length);
-  go('treino');
-  desbloquearAudio();
-  pedirWakeLock();
-  tocadas = new Set(); embaralhoDesligado = false; ultimaFaixa = null; faixa = null;
-  if(modo()==='bpm') carregarMusicas();
-  document.getElementById('t-cont-vel').textContent = 'Comece em ' + fmtVel(t.segs[0].vel);
-  document.getElementById('t-contagem').style.display = 'flex';
-  falar('Prepare-se. O treino começa em ' + CONTAGEM + ' segundos.');
-  await prepararDispositivo();
-  if(!run) return;
-  run.tick = setInterval(atualizar, 250);
-  atualizar();
-}
-
-const CONTAGEM = 10; // segundos de contagem regressiva antes do treino
-function pularContagem(){
-  if(!run || decorrido() >= 0) return;
-  run.inicio = Date.now() - run.acumuladoPausa; // zera a contagem: o treino começa agora
-  atualizar();
-}
-function decorrido(){
-  const agora = run.pausadoEm ?? Date.now();
-  return (agora - run.inicio - run.acumuladoPausa)/1000;
-}
-
-function atualizar(){
-  if(!run) return;
-  const el = decorrido();
-  const cont = document.getElementById('t-contagem');
-  if(el < 0){
-    const falta = -el, n = Math.ceil(falta);
-    document.getElementById('t-cont-num').textContent = n;
-    if(n <= 3 && run.contAvisado !== n){ run.contAvisado = n; bip(660, .15); }
-    // começa a primeira música já calculando para o ponto marcado cair no "valendo"
-    const lead = modo()==='bpm' ? Math.max(3000, prerollMs()) : 3000;
-    if(falta*1000 <= lead && run.antecipado !== 0){ run.antecipado = 0; tocarNivel(run.segs[0].nivel, Math.round(falta*1000)); }
-    return;
-  }
-  if(cont.style.display !== 'none'){ cont.style.display = 'none'; bip(988, .35); falar('Valendo!'); }
-  if(el >= run.total){ fim(); return; }
-  let ac = 0, idx = 0;
-  for(; idx<run.segs.length; idx++){ if(el < ac + run.segs[idx].dur) break; ac += run.segs[idx].dur; }
-  const s = run.segs[idx], noSeg = el - ac, resta = s.dur - noSeg;
-
-  if(idx !== run.idx){
-    const anterior = run.idx >= 0 ? run.segs[run.idx] : null;
-    run.idx = idx;
-    if(idx>0) bip(880, .25);
-    // se a troca já foi feita (ou adiada) na antecipação, não troca de novo
-    if((!anterior || grupo(anterior.nivel) !== grupo(s.nivel)) && run.antecipado !== idx) tocarNivel(s.nivel);
-    pintarEtapa(s, idx, run.segs.length);
-    document.querySelectorAll('#t-bars i').forEach((b,i)=>{ b.style.opacity = i <= idx ? 1 : .35; });
-  }
-  const proxSeg = run.segs[idx+1];
-  const antecedencia = modo()==='bpm' ? Math.max(3000, prerollMs()) : 3000;
-  // Aviso e contagem começam no mesmo instante em que a música do próximo trecho entra
-  // (a antecedência da troca de faixa) e terminam na mudança de velocidade.
-  const proxEl = document.getElementById('t-prox');
-  if(proxSeg && resta*1000 <= antecedencia){
-    const rs = Math.ceil(resta);
-    if(run.avisoIdx !== idx){
-      run.avisoIdx = idx;
-      falar('Próxima: ' + falaVel(proxSeg.vel) + ', ' + NIVEIS[proxSeg.nivel]);
-    }
-    if(rs >= 1 && run.avisado !== idx*100+rs){
-      run.avisado = idx*100+rs;
-      // enquanto a voz fala, não bipa por cima
-      if(!(window.speechSynthesis && speechSynthesis.speaking)) bip(660, .12);
-    }
-    cartaoProxima(proxSeg, rs);
-  } else if(run.cartao !== idx){ run.cartao = idx; cartaoProxima(proxSeg, null); }
-  // Antecipação: perto da mudança de esforço, começa a música do próximo nível
-  // de modo que o trecho marcado entre junto com a nova velocidade.
-  if(proxSeg && grupo(proxSeg.nivel) !== grupo(s.nivel) && resta*1000 <= antecedencia && run.antecipado !== idx+1){
-    run.antecipado = idx+1;
-    const mudaEm = Date.now() + resta*1000;
-    const terminaLogo = faixa && faixa.fimPrevisto <= mudaEm + 15000;
-    // Se a música atual acaba até 15 s depois da mudança, deixa terminar: a troca acontece no fim dela.
-    if(!terminaLogo) tocarNivel(proxSeg.nivel, Math.round(resta*1000));
-    else run.adiadoAte = faixa.fimPrevisto + 1500;
-  }
-  {
-    const antecipou = proxSeg && run.antecipado === idx+1;
-    run.esforcoEsperado = antecipou ? proxSeg.nivel : s.nivel;
-  }
-  if(modo()==='bpm' && faixa && Date.now() >= faixa.fimPrevisto - 700){
-    faixa = null;
-    tocarNivel(proxSeg && run.antecipado === idx+1 ? proxSeg.nivel : s.nivel);
-  }
-  vigiarFaixa();
-  document.getElementById('t-tempo').textContent = mmss(resta).replace(/^0(\d):/, '$1:');
-  const pct = Math.min(100, noSeg/s.dur*100);
-  document.getElementById('ring-prog').style.width = pct + '%';
-  document.getElementById('t-prog').setAttribute('aria-valuenow', Math.round(pct));
-  document.getElementById('t-marca').style.left = `calc(${(el/run.total*100).toFixed(2)}% - 1px)`;
-  const km = calcularResumo(run, el).km;
-  document.getElementById('t-total').innerHTML = `<span><b style="color:var(--ink)">${mmss(el)}</b> de ${mmss(run.total)}</span><span><b style="color:var(--ink)">${km.toFixed(2).replace('.', ',')} km</b> percorridos</span>`;
-}
-
-/* faixa colorida do esforço atual */
-function pintarEtapa(s, idx, total){
-  document.getElementById('t-band').style.background = FILL[s.nivel];
-  document.getElementById('t-vel').textContent = fmtNum(velMax(s.vel));
-  document.getElementById('t-pill').textContent = `${NIVEIS[s.nivel]} · etapa ${idx+1} de ${total}`;
-}
-/* cartão "A seguir": contagem no círculo durante a antecedência da troca */
-function cartaoProxima(p, rs){
-  const el = document.getElementById('t-prox');
-  if(!p){ el.innerHTML = `<span style="flex:1;font-size:15px;font-weight:600">Última etapa: segure até o fim!</span>`; return; }
-  const circ = rs != null
-    ? `<span class="cond" style="width:52px;height:52px;flex:none;border-radius:26px;border:3px solid ${FILL[p.nivel]};display:grid;place-items:center;font-weight:800;font-size:28px">${rs}</span>`
-    : `<span style="width:52px;height:52px;flex:none;border-radius:26px;border:3px solid #3A3E47;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`;
-  el.innerHTML = `${circ}<span style="flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:14px;line-height:1.35">
-      <span>A seguir <b style="font-size:17px">${fmtVel(p.vel)}</b></span>
-      <span style="display:flex;align-items:center;gap:8px;color:#C9CCD3"><span class="chip-esf" style="background:${FILL[p.nivel]}">${NIVEIS[p.nivel]}</span>${p.dur % 60 === 0 ? (p.dur/60) + (p.dur === 60 ? ' minuto' : ' minutos') : mmss(p.dur)}</span></span>`;
-}
-/* pula para outra música do mesmo ritmo */
-function pularMusica(){ if(run && run.idx >= 0) tocarNivel(run.esforcoEsperado || run.segs[run.idx].nivel); }
-
-function togglePausa(){
-  if(!run) return;
-  const tela = document.getElementById('s-treino');
-  if(run.pausadoEm){
-    run.acumuladoPausa += Date.now() - run.pausadoEm; run.pausadoEm = null;
-    if(faixa && faixa.restante != null){ faixa.fimPrevisto = Date.now() + faixa.restante; faixa.restante = null; }
-    tela.classList.remove('paused'); document.getElementById('t-hint').textContent = 'Restam nesta etapa';
-    document.getElementById('t-pausa').innerHTML = ICO_PAUSA; document.getElementById('t-pausa').setAttribute('aria-label', 'Pausar treino');
-    spotify('/me/player/play'+devQ(), {method:'PUT'}).catch(()=>{});
-    pedirWakeLock();
-  } else {
-    run.pausadoEm = Date.now();
-    if(faixa){ faixa.restante = faixa.fimPrevisto - Date.now(); faixa.fimPrevisto = Infinity; }
-    tela.classList.add('paused'); document.getElementById('t-hint').textContent = 'Pausado';
-    document.getElementById('t-pausa').innerHTML = ICO_PLAY; document.getElementById('t-pausa').setAttribute('aria-label', 'Continuar treino');
-    spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
-  }
-}
-
-/* Distância = soma de (velocidade da etapa × tempo feito nela). Pausas e contagem não contam. */
-function calcularResumo(r, el){
-  const feito = Math.max(0, Math.min(el, r.total));
-  let ac = 0, km = 0;
-  const porEsforco = {};
-  for(const s of r.segs){
-    const t = Math.max(0, Math.min(s.dur, feito - ac));
-    km += velMax(s.vel) * t / 3600;
-    porEsforco[s.nivel] = (porEsforco[s.nivel] || 0) + t;
-    ac += s.dur;
-  }
-  const feitos = r.segs.filter((s, i) => r.segs.slice(0, i).reduce((a, x) => a + x.dur, 0) < feito);
-  const maxima = Math.max(0, ...feitos.map(s => velMax(s.vel) || 0));
-  return { tempo: feito, km, media: feito > 0 ? km / (feito/3600) : 0, porEsforco, completo: feito >= r.total, maxima, etapasFeitas: feitos.length };
-}
-function mostrarResumo(res, segs, nome){
-  const tela = document.getElementById('t-resumo');
-  const tc = treinoPorId(atual);
-  document.getElementById('rs-titulo').textContent = res.completo ? 'Treino concluído' : 'Treino encerrado';
-  document.getElementById('rs-sub').textContent = tc ? `HIT ${tc.duracao_min} min · Nível ${tc.nivel} · ${nivelInfo(tc.nivel).nome}` : '';
-  document.getElementById('rs-km').textContent = res.km.toFixed(2).replace('.', ',');
-  document.getElementById('rs-media').textContent = res.media.toFixed(1).replace('.', ',');
-  document.getElementById('rs-max').textContent = fmtNum(res.maxima);
-  document.getElementById('rs-tempo').textContent = mmss(res.tempo);
-  const usados = ORDEM_ESF.filter(k => res.porEsforco[k] > 0);
-  document.getElementById('rs-barra').innerHTML = usados.map(k => `<span style="flex:${res.porEsforco[k]} 1 0;background:${FILL[k]}"></span>`).join('');
-  document.getElementById('rs-esforco').innerHTML = usados.map(k => `<span style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="width:10px;height:10px;border-radius:3px;background:${FILL[k]};flex:none"></span><span style="flex:1;color:#C9CCD3">${NIVEIS[k]}</span><b>${mmss(res.porEsforco[k])}</b></span>`).join('');
-  if(segs){
-    document.getElementById('rs-perfil').innerHTML = barrasPerfil(segs, i => i < res.etapasFeitas ? 1 : .25);
-    document.getElementById('rs-etapas').textContent = `${res.etapasFeitas} de ${segs.length} etapas`;
-  }
-  if(res.tempo >= 60 && nome){
-    const d = new Date();
-    store.set('ultimo', { nome, km: res.km.toFixed(2).replace('.', ','), media: res.media.toFixed(1).replace('.', ','), data: d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }) });
-  }
-  tela.style.display = 'flex';
-}
-function fecharResumo(){ document.getElementById('t-resumo').style.display = 'none'; abrir(atual); }
-
-function parar(perguntar){
-  if(!run){ go('home'); return; }
-  if(perguntar && !confirm('Encerrar o treino?')) return;
-  const el = decorrido();
-  const res = el > 0 ? calcularResumo(run, el) : null;
-  const segs = run.segs, nome = run.nome;
-  clearInterval(run.tick); run = null; faixa = null;
-  document.getElementById('t-contagem').style.display = 'none';
-  try{ wakeLock && wakeLock.release(); }catch(e){}
-  spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
-  if(res && res.tempo >= 1) mostrarResumo(res, segs, nome); else abrir(atual);
-}
-function fim(){
-  const res = calcularResumo(run, run.total);
-  bip(988,.5);
-  falar(`Treino concluído. Você percorreu ${res.km.toFixed(2).replace('.', ',')} quilômetros, com média de ${res.media.toFixed(1).replace('.', ',')} quilômetros por hora. Parabéns!`);
-  const segs = run.segs, nome = run.nome;
-  clearInterval(run.tick); run = null; faixa = null;
-  mostrarResumo(res, segs, nome);
-  try{ wakeLock && wakeLock.release(); }catch(e){}
-  document.getElementById('t-tempo').textContent = '0:00';
-  spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
-}
-
-/* ---------- som ---------- */
-let actx = null;
-function desbloquearAudio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){} }
-function bip(freq, dur){
-  if(!som || !actx) return;
-  try{ const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=freq; o.connect(g); g.connect(actx.destination);
-    g.gain.setValueAtTime(.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+dur); o.start(); o.stop(actx.currentTime+dur); }catch(e){}
-}
-function falar(txt){
-  if(!som || !store.get('voz', true) || !('speechSynthesis' in window)) return;
-  try{ const u = new SpeechSynthesisUtterance(txt); u.lang='pt-BR'; u.rate=1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
-}
-function toggleSom(){
-  som = !som; store.set('som', som);
-  const b = document.getElementById('som-btn');
-  b.innerHTML = som ? ICO_SOM_ON : ICO_SOM_OFF; b.setAttribute('aria-label', som ? 'Sons ligados' : 'Sons desligados');
-}
-
-/* ---------- Spotify (OAuth PKCE, sem servidor) ---------- */
-const SCOPES = 'user-modify-playback-state user-read-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
-const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
-let deviceId = null, volumeOk = false, volumeBase = 70;
-const devQ = () => deviceId ? '?device_id='+encodeURIComponent(deviceId) : '';
-
-const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-function aleatorio(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return b64url(a).slice(0,n); }
-
-async function conectar(){
-  const st = document.getElementById('c-status');
-  try{ await conectarPassos(st); }
-  catch(e){
-    document.querySelectorAll('#s-config .btn').forEach(b => b.disabled = false);
-    st.innerHTML = `<span class="err">Não consegui iniciar o login: ${esc(e.message)}</span>`;
-  }
-}
-async function conectarPassos(st){
-  const cid = document.getElementById('c-client').value.trim();
-  if(!cid){ st.innerHTML = '<span class="err">Cole o Client ID no campo acima primeiro.</span>'; return; }
-  if(!/^[0-9a-f]{32}$/i.test(cid)){ st.innerHTML = '<span class="err">O Client ID parece incompleto: ele tem 32 letras e números.</span>'; return; }
-  if(emSandbox()) throw new Error(MSG_SANDBOX);
-  if(!window.isSecureContext || !(window.crypto && crypto.subtle)){
-    throw new Error('esta página não está em HTTPS ('+location.protocol+'//'+location.host+'). O login do Spotify só funciona com HTTPS.');
-  }
-  st.innerHTML = '<span class="muted">Abrindo o Spotify…</span>';
-  store.set('sp_client', cid);
-  const verifier = aleatorio(64);
-  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  const state = aleatorio(16);
-  store.set('sp_verifier', verifier); store.set('sp_state', state);
-  // cópia em cookie: sobrevive se o localStorage falhar (ex.: navegação privada)
-  document.cookie = 'sp_auth=' + encodeURIComponent(JSON.stringify({ s:state, v:verifier, c:cid })) + '; max-age=900; path=/; SameSite=Lax; Secure';
-  document.querySelectorAll('#s-config .btn').forEach(b => b.disabled = true);
-  const p = new URLSearchParams({ response_type:'code', client_id:cid, scope:SCOPES, code_challenge_method:'S256', code_challenge:challenge, redirect_uri:redirectUri(), state });
-  location.href = 'https://accounts.spotify.com/authorize?'+p;
-}
-function desconectar(){ store.del('sp_tokens'); store.del('sp_playlists'); store.del('sp_lista'); renderConfig(); toast('Spotify desconectado.'); }
-
-async function trocarCodigo(code, state){
-  let salvo = { s:store.get('sp_state'), v:store.get('sp_verifier'), c:store.get('sp_client') };
-  if(!salvo.s || salvo.s !== state){
-    const ck = document.cookie.split('; ').find(x => x.startsWith('sp_auth='));
-    if(ck){ try{ const j = JSON.parse(decodeURIComponent(ck.slice(8))); if(j.s === state) salvo = j; }catch(e){} }
-  }
-  document.cookie = 'sp_auth=; max-age=0; path=/; SameSite=Lax; Secure';
-  if(!salvo.s) throw new Error('o login voltou para um navegador diferente do que iniciou a conexão (ex.: abriu pelo app do Spotify, por um link dentro de outro app ou pelo ícone na tela de início). Abra este endereço direto no Safari e conecte por ele.');
-  if(salvo.s !== state) throw new Error('resposta de uma tentativa de login antiga (o botão foi tocado mais de uma vez?). Toque em "Conectar ao Spotify" uma única vez e tente de novo.');
-  if(salvo.c) store.set('sp_client', salvo.c);
-  const body = new URLSearchParams({ grant_type:'authorization_code', code, redirect_uri:redirectUri(), client_id:salvo.c || clientId(), code_verifier:salvo.v });
-  const r = await fetch('https://accounts.spotify.com/api/token', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body });
-  const j = await r.json(); if(!r.ok) throw new Error(j.error_description || j.error || 'falha no token');
-  salvarTokens(j); store.del('sp_verifier'); store.del('sp_state');
-}
-function salvarTokens(j){
-  const old = store.get('sp_tokens', {}) || {};
-  store.set('sp_tokens', { access:j.access_token, refresh:j.refresh_token || old.refresh, exp:Date.now() + (j.expires_in-60)*1000 });
-}
-async function tokenValido(){
-  const t = store.get('sp_tokens', null); if(!t) return null;
-  if(Date.now() < t.exp) return t.access;
-  const body = new URLSearchParams({ grant_type:'refresh_token', refresh_token:t.refresh, client_id:clientId() });
-  const r = await fetch('https://accounts.spotify.com/api/token', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body });
-  const j = await r.json(); if(!r.ok){ store.del('sp_tokens'); throw new Error('sessão do Spotify expirou; conecte de novo'); }
-  salvarTokens(j); return j.access_token;
-}
-async function spotify(path, opts={}){
-  const tk = await tokenValido(); if(!tk) throw new Error('Spotify não conectado');
-  const r = await fetch('https://api.spotify.com/v1'+path, { ...opts, headers:{ Authorization:'Bearer '+tk, 'Content-Type':'application/json' } });
-  if(r.status===204 || r.status===202) return null;
-  const txt = await r.text(); let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){}
-  if(!r.ok){ const e = new Error((j && j.error && (j.error.reason || j.error.message)) || ('HTTP '+r.status)); e.status = r.status; throw e; }
-  return j;
-}
-
-async function carregarPlaylists(){
-  const st = document.getElementById('c-status');
-  try{
-    let url = '/me/playlists?limit=50', todas = [];
-    while(url){ const j = await spotify(url); todas = todas.concat(j.items || []); url = j.next ? j.next.replace('https://api.spotify.com/v1','') : null; if(todas.length>500) break; }
-    const lista = todas.filter(Boolean).map(p=>({ id:p.id, name:p.name, total:(p.items && p.items.total) ?? (p.tracks && p.tracks.total) ?? 0 }));
-    store.set('sp_lista', lista); renderConfig();
-    st.innerHTML = `<span class="ok">Conectado · ${lista.length} playlists encontradas</span>`;
-  }catch(e){ st.innerHTML = `<span class="err">Erro: ${esc(e.message)}</span>`; }
-}
-function escolherPlaylist(nivel, id){
-  const pls = store.get('sp_playlists', {}); const lista = store.get('sp_lista', []);
-  pls[nivel] = lista.find(p=>p.id===id) || null; store.set('sp_playlists', pls);
-}
-
-async function prepararDispositivo(){
-  deviceId = null;
-  const txt = document.getElementById('t-musica-txt');
-  if(!store.get('sp_tokens', null)){ txt.innerHTML = '<span class="muted">Spotify não conectado · treino sem troca de música</span>'; return; }
-  try{
-    const j = await spotify('/me/player/devices');
-    const ds = (j && j.devices) || [];
-    const d = ds.find(x=>x.is_active) || ds.find(x=>x.type==='Smartphone') || ds[0];
-    if(d){
-      deviceId = d.id; volumeOk = !!d.supports_volume && d.volume_percent != null; volumeBase = d.volume_percent || 70;
-      if(!d.is_active){
-        // acorda o aparelho transferindo a reprodução para ele (sem tocar ainda)
-        await spotify('/me/player', { method:'PUT', body:JSON.stringify({ device_ids:[d.id], play:false }) }).catch(()=>{});
-        await new Promise(r => setTimeout(r, 900));
-      }
-      txt.innerHTML = `<span class="muted">Tocando em: ${esc(d.name)}</span>`;
-      const ap = document.getElementById('c-aparelho'); if(ap) ap.innerHTML = `<span class="muted">Tocando em</span> <b>${esc(d.name)}</b>`;
-    }
-    else txt.innerHTML = AVISO_SPOTIFY;
-  }catch(e){ txt.innerHTML = `<span class="err">Spotify: ${esc(e.message)}</span>`; }
-}
-
-let tocadas = new Set(), ultimaTocada = null;
-let nivelPendente = null;
-const AVISO_SPOTIFY = '<span class="err">O Spotify não está ativo no celular.</span> <a href="spotify:" style="color:var(--acc-txt)">Abrir o Spotify</a><span class="muted">, dê play em qualquer música e volte: o app assume a partir daí.</span>';
-// ao voltar do app do Spotify, tenta de novo a música que ficou pendente
-document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState === 'visible' && run && nivelPendente){
-    const n = nivelPendente; nivelPendente = null;
-    setTimeout(() => prepararDispositivo().then(() => tocarNivel(n)), 600);
-  }
-});
-/* Classe mais próxima que tem algo disponível (ex.: Forte sem músicas → Máximo ou Moderado Alto) */
-function classeProxima(nivel, tem){
-  const i = GRUPOS.indexOf(grupo(nivel));
-  for(let d = 0; d < GRUPOS.length; d++){
-    for(const j of [i + d, i - d]) if(j >= 0 && j < GRUPOS.length && tem(GRUPOS[j])) return GRUPOS[j];
-  }
-  return null;
-}
-function corpoBpm(nivelPedido, antes){
-  const todas = store.get('musicas', []) || [];
-  const nivel = classeProxima(nivelPedido, k => todas.some(m => nivelDe(m) === k));
-  if(!nivel) return null;
-  const cands = todas.filter(m => nivelDe(m) === nivel);
-  if(!cands.length) return null;
-  let livres = cands.filter(m => !tocadas.has(m.spotify_id));
-  if(!livres.length){ cands.forEach(m => tocadas.delete(m.spotify_id)); livres = cands.length > 1 ? cands.filter(m => m.spotify_id !== ultimaTocada) : cands; }
-  for(let i=livres.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); [livres[i], livres[j]] = [livres[j], livres[i]]; }
-  const fila = livres.slice(0, 30);
-  tocadas.add(fila[0].spotify_id); ultimaTocada = fila[0].spotify_id;
-  return { uris: fila.map(m => 'spotify:track:'+m.spotify_id), inicio: partida(fila[0], antes), primeira: fila[0].spotify_id, musica: fila[0],
-           nome: NOME_GRUPO[nivel]+' · '+cands.length+' músicas' };
-}
-
-/* Durante o treino, a cada 4 s confere a faixa atual. Quando a fila passa para
-   uma música com ponto de início marcado, pula direto para ele. */
-let embaralhoDesligado = false;
-/* Troca faixa a faixa: o app sabe quando a música acaba e, ~0,7 s antes, manda tocar
-   a próxima do mesmo esforço já no ponto de início marcado. A fila enviada ao
-   Spotify fica só como reserva, caso o app seja suspenso. */
-let faixa = null; // { id, fimPrevisto, restante }
-function agendarFim(m, posicaoMs){
-  faixa = (m && m.duracao_ms) ? { id:m.spotify_id, fimPrevisto: Date.now() + Math.max(3000, m.duracao_ms - posicaoMs) } : null;
-}
-let ultimaFaixa = null, ultimaChecagem = 0, checando = false;
-async function vigiarFaixa(){
-  if(checando || modo() !== 'bpm' || !store.get('sp_tokens', null)) return;
-  if(Date.now() - ultimaChecagem < 4000) return;
-  ultimaChecagem = Date.now(); checando = true;
-  try{
-    const j = await spotify('/me/player/currently-playing');
-    if(!j || !j.item) return;
-    const m = (store.get('musicas', []) || []).find(x => x.spotify_id === j.item.id);
-    // Correção automática: a música tocando é do grupo errado (ou nem é da lista)?
-    // Acontece se o celular suspendeu o app, se o Spotify seguiu outra fila ou se alguém pulou a faixa.
-    if(run && !run.pausadoEm && run.esforcoEsperado && j.is_playing !== false){
-      const todas = store.get('musicas', []) || [];
-      const esperado = classeProxima(run.esforcoEsperado, k => todas.some(x => nivelDe(x) === k));
-      const tocando = m ? nivelDe(m) : null;
-      const carencia = Date.now() - (run.trocaEm || 0) > 6000 && Date.now() > (run.adiadoAte || 0);
-      if(esperado && tocando !== esperado && carencia){
-        run.correcoes = (run.correcoes || 0) + 1;
-        tocarNivel(run.esforcoEsperado);
-        return;
-      }
-    }
-    if(j.item.id === ultimaFaixa){ mostrarFaixa(j, m); return; }
-    ultimaFaixa = j.item.id;
-    let pos = j.progress_ms || 0;
-    const alvo = partida(m);
-    if(alvo > 0 && pos < alvo - 1500){
-      await spotify('/me/player/seek?position_ms='+alvo+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' });
-      pos = alvo;
-    }
-    if(run && !run.pausadoEm) agendarFim(m || { spotify_id:j.item.id, duracao_ms:j.item.duration_ms }, pos);
-    mostrarFaixa(j, m);
-  }catch(e){} finally{ checando = false; }
-}
-const esperar = ms => new Promise(r => setTimeout(r, ms));
-async function volume(pct){
-  await spotify('/me/player/volume?volume_percent='+Math.round(pct)+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{ volumeOk = false; });
-}
-async function tocarNivel(nivel, antes){
-  const txt = document.getElementById('t-musica-txt');
-  if(!store.get('sp_tokens', null)) return;
-  // só desvanece se já havia música tocando (não no primeiro play do treino)
-  const fade = volumeOk && cfgBpm().fade && run && !!ultimaFaixa;
-  if(fade){
-    for(const f of [.7, .45, .2]){ await volume(volumeBase*f); await esperar(250); }
-    if(antes != null) antes = Math.max(0, antes - 800); // compensa o tempo gasto no desvanecimento
-  }
-  let body, pl;
-  if(modo() === 'bpm'){
-    const c = corpoBpm(nivel, antes);
-    if(!c){ txt.innerHTML = `<span class="err">Nenhuma música classificada como ${NOME_GRUPO[grupo(nivel)]}</span>`; return; }
-    body = { uris: c.uris }; pl = { name: c.nome, musica: c.musica, inicio: c.inicio };
-    if(c.inicio > 0) body.position_ms = c.inicio;
-    if(!embaralhoDesligado){ embaralhoDesligado = true; await spotify('/me/player/shuffle?state=false'+devQ(), { method:'PUT' }).catch(()=>{}); }
-    ultimaFaixa = c.primeira; ultimaChecagem = Date.now();
-  } else {
-    const pls = store.get('sp_playlists', {}) || {};
-    const k = classeProxima(nivel, x => !!pls[x]);
-    pl = k ? pls[k] : null;
-    if(!pl) return;
-    body = { context_uri:'spotify:playlist:'+pl.id };
-    if(pl.total > 1) body.offset = { position: Math.floor(Math.random()*pl.total) };
-  }
-  try{
-    try{ await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) }); }
-    catch(e){ if(e.status===404){ await prepararDispositivo(); await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) }); } else throw e; }
-    if(modo() !== 'bpm') spotify('/me/player/shuffle?state=true'+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{});
-    if(pl.musica){ agendarFim(pl.musica, pl.inicio || 0); faixa && (faixa.nivel = nivel); } else faixa = null;
-    if(run) run.trocaEm = Date.now();
-    if(fade){ (async () => { await esperar(400); for(const f of [.45, .75, 1]){ await volume(volumeBase*f); await esperar(250); } })(); }
-    txt.innerHTML = `<b class="${nivel}">♪ ${esc(pl.name)}</b><span class="muted">carregando…</span>`;
-    setTimeout(mostrarFaixa, 1800);
-  }catch(e){
-    if(e.status === 404 || /NO_ACTIVE_DEVICE/.test(e.message)){ nivelPendente = nivel; txt.innerHTML = AVISO_SPOTIFY; }
-    else txt.innerHTML = `<span class="err">Não consegui trocar a música: ${esc(e.message)}</span>`;
-  }
-}
-async function mostrarFaixa(j, m){
-  try{
-    if(!j) j = await spotify('/me/player/currently-playing');
-    if(!j || !j.item) return;
-    if(m === undefined) m = (store.get('musicas', []) || []).find(x => x.spotify_id === j.item.id);
-    const artistas = (j.item.artists||[]).map(a=>a.name).join(', ');
-    const g = m ? nivelDe(m) : null;
-    const chip = (t, bg, cor) => `<span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:${bg};color:${cor}">${t}</span>`;
-    const info = m ? (m.bpm != null ? chip(Math.round(m.bpm) + ' BPM', 'var(--bg)', 'var(--ink)') : '') + (g ? chip(NOME_GRUPO[g] + (m.nivel_manual ? ' · manual' : ''), FILL[g], 'var(--clara)') : chip('sem classificação', 'var(--bg)', 'var(--mut)'))
-                   : chip('fora da lista sincronizada', '#FBE3DE', '#9E2A16');
-    document.getElementById('t-musica-txt').innerHTML = `<b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(j.item.name)}</b><span class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(artistas)}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${info}</span>`;
-  }catch(e){}
-}
-async function testar(){
-  await prepararDispositivo();
-  if(!deviceId){ toast('Abra o Spotify no celular e toque algo antes de testar.'); return; }
-  await tocarNivel('maximo'); toast('Comando enviado ao Spotify.');
-}
-
-function emSandbox(){ try{ return location.origin === 'null' || location.protocol === 'about:' || window.top !== window.self; }catch(e){ return true; } }
-const MSG_SANDBOX = 'o n8n está exibindo esta página dentro de um iframe isolado (proteção ativada a partir da versão 1.103). Nesse modo o navegador bloqueia o armazenamento e o login. No servidor, defina N8N_INSECURE_DISABLE_WEBHOOK_IFRAME_SANDBOX=true e reinicie o n8n, ou hospede a página fora do n8n.';
-function renderConfig(){
-  document.getElementById('c-uri').textContent = emSandbox() ? '⚠ ' + MSG_SANDBOX : redirectUri();
-  document.getElementById('c-client').value = clientId();
-  const lista = store.get('sp_lista', []) || [], pls = store.get('sp_playlists', {}) || {};
-  ['facil','moderado','maximo'].forEach(n=>{
-    const sel = document.getElementById('c-pl-'+n);
-    sel.innerHTML = '<option value="">— escolher —</option>' + lista.map(p=>`<option value="${p.id}" ${pls[n]&&pls[n].id===p.id?'selected':''}>${esc(p.name)} (${p.total})</option>`).join('');
-    sel.onchange = () => escolherPlaylist(n, sel.value);
-  });
-  const selModo = document.getElementById('c-modo');
-  selModo.value = modo();
-  const mostrarModo = () => {
-    document.getElementById('card-bpm').style.display = selModo.value==='bpm' ? 'flex' : 'none';
-    document.getElementById('card-pls').style.display = selModo.value==='bpm' ? 'none' : 'flex';
-  };
-  const ctl = document.getElementById('c-modo-ctl');
-  const marcarModo = () => ctl.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === selModo.value)));
-  ctl.querySelectorAll('button').forEach(b => b.onclick = () => { selModo.value = b.dataset.v; store.set('modo', b.dataset.v); marcarModo(); mostrarModo(); });
-  document.getElementById('card-bpm').style.flexDirection = document.getElementById('card-pls').style.flexDirection = 'column';
-  marcarModo(); mostrarModo();
-  // barra de ritmos da playlist
-  const cn = contagemNiveis(), totM = cn.facil + cn.moderado + cn.maximo;
-  document.getElementById('c-ritmos-barra').innerHTML = totM ? ['facil','moderado','maximo'].map(k => `<span style="flex:${cn[k]} 1 0;background:${FILL[k]}"></span>`).join('') : '';
-  document.getElementById('c-ritmos').innerHTML = totM ? ['facil','moderado','maximo'].map(k => `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${FILL[k]}"></span> ${NOME_GRUPO[k]} ${cn[k]}</span>`).join('') + (cn.sem ? `<span class="muted">sem BPM ${cn.sem}</span>` : '')
-    : '<span class="muted">Sincronize a playlist para ver os ritmos.</span>';
-  const unica = document.getElementById('c-pl-unica'), plAtual = store.get('bpm_playlist', '');
-  unica.innerHTML = '<option value="">— escolher —</option>' + lista.map(p=>`<option value="${p.id}" ${p.id===plAtual?'selected':''}>${esc(p.name)} (${p.total})</option>`).join('');
-  unica.onchange = () => { store.set('bpm_playlist', unica.value); store.set('musicas', []); };
-  const c = cfgBpm(), fa = document.getElementById('c-facil-ate'), ma = document.getElementById('c-mod-ate'), db = document.getElementById('c-dobrar');
-  const pr = document.getElementById('c-preroll'), fd = document.getElementById('c-fade');
-  fa.value = c.facilAte; ma.value = c.moderadoAte; db.checked = c.dobrar; pr.value = Math.max(3, c.preroll); fd.checked = c.fade;
-  const prV = document.getElementById('c-preroll-v'); prV.textContent = pr.value + ' s';
-  pr.oninput = () => { prV.textContent = pr.value + ' s'; };
-  const vz = document.getElementById('c-voz'); vz.checked = store.get('voz', true); vz.onchange = () => store.set('voz', vz.checked);
-  const salvarBpm = () => { store.set('bpm_cfg', { facilAte:+fa.value || 110, moderadoAte:+ma.value || 125,
-    dobrar:db.checked, preroll:Math.max(0, Math.min(30, parseInt(pr.value, 10) || 0)), fade:fd.checked });
-    ma.value = cfgBpm().moderadoAte; };
-  fa.onchange = ma.onchange = db.onchange = pr.onchange = fd.onchange = salvarBpm;
-  const n8nIn = document.getElementById('c-n8n');
-  n8nIn.placeholder = N8N_PADRAO;
-  n8nIn.value = store.get('n8n_base', '') || N8N_PADRAO;
-  n8nIn.onchange = () => store.set('n8n_base', n8nIn.value.trim());
-  const chIn = document.getElementById('c-chave');
-  chIn.value = store.get('n8n_chave', '') || '';
-  chIn.onchange = async () => {
-    store.set('n8n_chave', chIn.value.trim());
-    const st = document.getElementById('c-acesso');
-    st.innerHTML = '<span class="muted">testando…</span>';
-    try{ await n8n('esteira-catalogo').then(c => { catalogo = c; store.set('catalogo', c); }); st.innerHTML = '<span class="ok">Chave aceita: catálogo carregado.</span>'; }
-    catch(e){ st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
-  };
-  const conectado = !!store.get('sp_tokens', null), temChave = !!store.get('n8n_chave', '');
-  const eb = document.getElementById('c-est-banco'); eb.textContent = !temChave ? 'Sem chave' : (catalogo ? 'Conectado' : 'Sem resposta'); eb.classList.toggle('on', temChave && !!catalogo);
-  const es = document.getElementById('c-est-spot'); es.textContent = conectado ? 'Conectado' : 'Desconectado'; es.classList.toggle('on', conectado);
-  mostrarPendente();
-}
-
-/* ---------- login pendente / retorno manual ---------- */
-function mostrarPendente(){
-  const pend = store.get('sp_state', null) && !store.get('sp_tokens', null);
-  document.getElementById('c-retorno').style.display = pend ? '' : 'none';
-  if(pend){
-    const st = document.getElementById('c-status');
-    if(!st.innerHTML || /Não conectado/.test(st.textContent)) st.innerHTML = '<span class="muted">Login iniciado, aguardando o retorno do Spotify.</span>';
-  }
-}
-async function colarRetorno(){
-  const st = document.getElementById('c-status');
-  try{
-    const u = new URL(document.getElementById('c-cola').value.trim());
-    const code = u.searchParams.get('code'), state = u.searchParams.get('state');
-    if(!code) throw new Error('o endereço não tem o parâmetro code');
-    await trocarCodigo(code, state);
-    st.innerHTML = '<span class="ok">Conectado!</span>';
-    document.getElementById('c-retorno').style.display = 'none';
-    await carregarPlaylists();
-  }catch(e){ st.innerHTML = `<span class="err">Erro ao conectar: ${esc(e.message)}</span>`; }
-}
-// ao voltar para a aba (inclusive pelo botão voltar do Safari), destrava os botões
-addEventListener('pageshow', () => {
-  document.querySelectorAll('#s-config .btn').forEach(b => b.disabled = false);
-  if(document.getElementById('s-config').classList.contains('on')) mostrarPendente();
-});
-
-/* ---------- retorno do login do Spotify ---------- */
-(async function(){
-  const q = new URLSearchParams(location.search);
-  if(q.get('code') || q.get('error')){
-    history.replaceState(null, '', location.pathname);
-    go('config');
-    const st = document.getElementById('c-status');
-    if(q.get('error')){ st.innerHTML = `<span class="err">Login recusado: ${esc(q.get('error'))}</span>`; return; }
-    try{ await trocarCodigo(q.get('code'), q.get('state')); st.innerHTML = '<span class="ok">Conectado!</span>'; await carregarPlaylists(); }
-    catch(e){ st.innerHTML = `<span class="err">Erro ao conectar: ${esc(e.message)}</span>`; }
-  } else renderHome();
-  carregarCatalogo(false);
-})();
-</script>
+<script src="js/comum.js?v=22"></script>
+<script src="js/musicas.js?v=22"></script>
+<script src="js/esteira.js?v=22"></script>
+<script src="js/spotify.js?v=22"></script>
+<script src="js/config.js?v=22"></script>
+<script src="js/musculacao.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
 </body>
 </html>
