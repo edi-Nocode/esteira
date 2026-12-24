@@ -1,11 +1,11 @@
 /* Ritmo · service worker: guarda o app no aparelho para abrir sem internet.
    Ao publicar uma versão nova, troque VERSAO (e o ?v= nos arquivos do index.html). */
-const VERSAO = 'ritmo-v25';
+const VERSAO = 'ritmo-v27';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
-  'css/estilo.css?v=25', 'css/leitura.css?v=25', 'css/nutricao.css?v=25',
-  'js/comum.js?v=25', 'js/musicas.js?v=25', 'js/esteira.js?v=25',
-  'js/spotify.js?v=25', 'js/config.js?v=25', 'js/musculacao.js?v=25', 'js/leitura.js?v=25', 'js/nutricao.js?v=25', 'js/app.js?v=25'
+  'css/estilo.css?v=27', 'css/leitura.css?v=27', 'css/nutricao.css?v=27',
+  'js/comum.js?v=27', 'js/musicas.js?v=27', 'js/esteira.js?v=27',
+  'js/spotify.js?v=27', 'js/config.js?v=27', 'js/musculacao.js?v=27', 'js/leitura.js?v=27', 'js/nutricao.js?v=27', 'js/app.js?v=27'
 ];
 const FONTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 

@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=25">
-<link rel="stylesheet" href="css/leitura.css?v=25">
-<link rel="stylesheet" href="css/nutricao.css?v=25">
+<link rel="stylesheet" href="css/estilo.css?v=27">
+<link rel="stylesheet" href="css/leitura.css?v=27">
+<link rel="stylesheet" href="css/nutricao.css?v=27">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -182,7 +182,7 @@
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px">v25</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px">v27</span>
   </header>
   <div class="wrap">
     <section class="card" aria-label="Banco de dados">
@@ -421,15 +421,15 @@
 <!-- LEITURA: leitor -->
 <section class="screen" id="s-leitor">
   <div class="lr" id="lr">
-    <div class="lr-trilho"><i id="lr-prog"></i></div>
-    <div class="lr-meio"><div class="lr-area" id="lr-area"><div class="lr-cols" id="lr-cols" lang="pt-BR"></div></div><div class="lr-pe" id="lr-pe"></div></div>
-    <div id="lr-dock"></div>
     <div class="lr-topo" id="lr-topo">
       <button class="lr-ico" onclick="sairDoLeitor()" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
       <div><b id="lr-livro"></b><small id="lr-trecho"></small></div>
       <button class="lr-ico" onclick="abrirLetra()" aria-label="Tamanho e tipo da letra" style="font-weight:700;font-size:22px">Aa</button>
       <button class="lr-ico" onclick="abrirMais()" aria-label="Página, foto e correção"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>
+    <div class="lr-trilho"><i id="lr-prog"></i></div>
+    <div class="lr-meio"><div class="lr-area" id="lr-area"><div class="lr-cols" id="lr-cols" lang="pt-BR"></div></div><div class="lr-pe" id="lr-pe"></div></div>
+    <div id="lr-dock"></div>
     <div id="lr-folha"></div>
   </div>
 </section>
@@ -445,6 +445,19 @@
 <section class="screen" id="s-nref">
   <header><button class="ico" onclick="go('nutricao')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="nr-titulo"></h1></header>
   <div class="wrap" id="nr-conteudo"></div>
+</section>
+
+<!-- NUTRIÇÃO: relatório do dia -->
+<section class="screen" id="s-ndia">
+  <header><button class="ico" onclick="go('nutricao')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Relatório do dia</h1></header>
+  <div class="wrap" id="nd-conteudo"></div>
+</section>
+
+<!-- NUTRIÇÃO: comi outra coisa -->
+<section class="screen" id="s-ncomer">
+  <header><button class="ico" onclick="sairDoComer()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>O que você comeu</h1></header>
+  <div class="wrap" id="nk-conteudo"></div>
+  <button class="btn-main" id="nk-ir" onclick="salvarComer()">Salvar</button>
 </section>
 
 <!-- NUTRIÇÃO: tabela de substituição -->
@@ -484,14 +497,14 @@
 </section>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="js/comum.js?v=25"></script>
-<script src="js/musicas.js?v=25"></script>
-<script src="js/esteira.js?v=25"></script>
-<script src="js/spotify.js?v=25"></script>
-<script src="js/config.js?v=25"></script>
-<script src="js/musculacao.js?v=25"></script>
-<script src="js/leitura.js?v=25"></script>
-<script src="js/nutricao.js?v=25"></script>
-<script src="js/app.js?v=25"></script>
+<script src="js/comum.js?v=27"></script>
+<script src="js/musicas.js?v=27"></script>
+<script src="js/esteira.js?v=27"></script>
+<script src="js/spotify.js?v=27"></script>
+<script src="js/config.js?v=27"></script>
+<script src="js/musculacao.js?v=27"></script>
+<script src="js/leitura.js?v=27"></script>
+<script src="js/nutricao.js?v=27"></script>
+<script src="js/app.js?v=27"></script>
 </body>
 </html>
