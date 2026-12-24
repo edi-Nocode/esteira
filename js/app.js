@@ -18,7 +18,8 @@
 
 /* ---------- musculação ---------- */
 carregarMusc(false);
-if(['musc', 'leitura', 'nutricao'].includes(store.get('aba', 'home')) && document.getElementById('s-home').classList.contains('on')) irAba(store.get('aba'));
+if(store.get('aba', 'home') === 'relatorio'){ irAba('nutricao'); if(dietaN()) abrirDia(); }      // aberto pelo aviso do fim do dia
+else if(['musc', 'leitura', 'nutricao'].includes(store.get('aba', 'home')) && document.getElementById('s-home').classList.contains('on')) irAba(store.get('aba'));
 
 /* ---------- modo offline ---------- */
 contarFila();

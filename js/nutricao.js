@@ -1,4 +1,4 @@
-/* Ritmo · Nutrição: dieta lida dos PDFs, busca, trocas por porção, chat da refeição e alertas */
+/* Ritmo · Nutrição: dieta lida dos PDFs, busca, trocas por porção, chat da refeição, registro do que foi comido, relatório do dia e alertas */
 
 /* ---------- dados ---------- */
 let NT = store.get('nutr', null);           // { ativa, planos, pratos, config }: cópia local, funciona sem internet
@@ -17,12 +17,28 @@ const dietaN = () => NT && NT.ativa && NT.ativa.dados || null;
 const refN = id => (dietaN() ? dietaN().refeicoes : []).find(r => r.id === id);
 /* trocas que valem só para hoje; sem troca, vale o plano */
 const diaN = () => new Date().toLocaleDateString('sv-SE');
-const hojeN = id => { const h = (NT && NT.hoje || []).find(x => x.refeicao === id && x.dia === diaN()); return h ? h.dados : null; };
-const itensDe = r => (hojeN(r.id) || r).itens || [];
-const macrosDe = r => (hojeN(r.id) || {}).macros || r.macros;
+const hojeN = (id, dia = diaN()) => { const h = (NT && NT.hoje || []).find(x => x.refeicao === id && x.dia === dia); return h ? h.dados : null; };
+const itensDe = (r, dia) => (hojeN(r.id, dia) || r).itens || [];
+/* calorias e macros de um alimento na quantidade usada; null quando não se sabe */
+function macrosItem(i){
+  const m = (NT && NT.alimentos || {})[semAc(i.alimento).trim()] || i.m;
+  return m && i.g ? { kcal: m[0] * i.g / 100, p: m[1] * i.g / 100, c: m[2] * i.g / 100, g: m[3] * i.g / 100 } : null;
+}
+/* macros da refeição com as trocas do dia: parte do valor do plano (ou do prato escolhido), tira o que saiu e soma o que entrou */
+function contaTrocas(r, h){
+  const base = h.macros || r.macros, antes = h.macros ? h.base : r.itens;
+  if(!base || !antes) return { m: base, conta: !base };
+  const ch = i => semAc(i.alimento) + '|' + i.g, sobra = h.itens.filter(i => !i.alt), saiu = [];
+  for(const i of antes.filter(x => !x.alt)){ const k = sobra.findIndex(x => ch(x) === ch(i)); if(k >= 0) sobra.splice(k, 1); else saiu.push(i); }
+  if(!sobra.length && !saiu.length) return { m: base, conta: true };
+  const mais = sobra.map(macrosItem), menos = saiu.map(macrosItem);
+  if([...mais, ...menos].some(x => !x)) return { m: base, conta: false };
+  const v = k => Math.max(0, Math.round((base[k] || 0) + mais.reduce((t, x) => t + x[k], 0) - menos.reduce((t, x) => t + x[k], 0)));
+  return { m: { kcal: v('kcal'), p: v('p'), c: v('c'), g: v('g'), est: true }, conta: true };
+}
+const macrosDe = (r, dia) => { const h = hojeN(r.id, dia); return h ? contaTrocas(r, h).m : r.macros; };
 function notaMacros(r){
-  const h = hojeN(r.id), t = h && h.macros ? 'Valores do prato escolhido, estimados pela IA. Trocas feitas depois não entram na conta.'
-    : h ? 'Valores do plano. Eles não são recalculados com as trocas de hoje.'
+  const h = hojeN(r.id), t = h ? (contaTrocas(r, h).conta ? 'Estimativa já recalculada com as trocas de hoje.' : 'Um alimento trocado não está na tabela de calorias, então os valores são os de antes da troca.')
     : r.macros && r.macros.est ? 'Proteína, carbo e gordura desta refeição são estimados pelos alimentos e ajustados ao total do dia do PDF.' : '';
   return t ? `<span class="small muted">${t}</span>` : '';
 }
@@ -40,7 +56,7 @@ async function carregarNutricao(avisar){
     const d = await n8n('nutr-dados');
     if(!d || !Array.isArray(d.planos)) throw new Error('resposta inesperada do n8n');
     NT = d; store.set('nutr', d);
-    if(naTela('nutricao')) renderNutricao();
+    if(naTela('nutricao')) renderNutricao(); if(naTela('ndia')) renderDia();
     st('Atualizado.'); acompanharDieta();
   }catch(e){ st(e instanceof SemConexao && NT ? 'Sem conexão: usando o que está no aparelho.' : erroN(e)); }
 }
@@ -57,7 +73,7 @@ const salvarN = dados => n8n('nutr-salvar', { method: 'POST', body: JSON.stringi
 function guardarN(){ store.set('nutr', NT); }
 
 /* ---------- aba Nutrição ---------- */
-const macrosTxt = m => !m ? '' : `P ${m.p ?? '—'} g · C ${m.c ?? '—'} g · G ${m.g ?? '—'} g`;
+const macrosTxt = m => !m ? '' : ['p', 'c', 'g'].map(k => `${k.toUpperCase()}\u00a0${m[k] == null ? '—' : fmtNum(m[k])}\u00a0g`).join(' · ');
 function htmlMacros(m, escuro){
   if(!m) return '';
   const c = (v, n, cor) => `<span><b class="cond">${v == null ? '—' : (m.est && n !== 'kcal' ? '≈' : '') + v}${n === 'kcal' ? '' : '<small> g</small>'}</b><i style="background:${cor}"></i>${n}</span>`;
@@ -68,7 +84,7 @@ const resumoItens = r => [...new Set(itensDe(r).filter(i => !i.alt).map(i => i.p
 function proximaRef(){
   const rs = (dietaN() ? dietaN().refeicoes : []).filter(r => r.horario); if(!rs.length) return null;
   const d = new Date(), agora = d.getHours() * 60 + d.getMinutes(), ord = [...rs].sort((a, b) => minDe(a.horario) - minDe(b.horario));
-  const r = ord.find(x => minDe(x.horario) >= agora - 30);     // fica em destaque até 30 min depois da hora
+  const r = ord.find(x => minDe(x.horario) >= agora - 30 && !regDe(x.id));     // até 30 min depois da hora, se ainda não foi marcada
   return r ? { r, falta: minDe(r.horario) - agora } : { r: ord[0], falta: minDe(ord[0].horario) + 1440 - agora, amanha: true };
 }
 const faltaTxt = p => p.amanha ? 'amanhã' : p.falta <= 0 ? 'agora' : p.falta < 60 ? `em ${p.falta} min` : `em ${Math.floor(p.falta / 60)} h${p.falta % 60 ? ' ' + String(p.falta % 60).padStart(2, '0') : ''}`;
@@ -90,12 +106,14 @@ function renderNutricao(){
     if(p) h += `<section class="card" style="background:var(--ink);color:#fff;gap:12px"><div class="row" style="justify-content:space-between"><span class="small" style="color:#C9CCD3">Próxima refeição</span><b style="color:#F2B84B;font-size:14px">${faltaTxt(p)}</b></div>
       <div><div class="row" style="align-items:baseline;justify-content:space-between"><b class="cond" style="font-size:32px;line-height:1.05">${esc(p.r.nome)}</b><b class="cond" style="font-size:32px;line-height:1.05">${p.r.horario}</b></div><span class="small" style="color:#C9CCD3">${esc(resumoItens(p.r))}</span></div>
       ${htmlMacros(macrosDe(p.r), true)}
-      <div class="row"><button class="btn" style="flex:1;background:transparent;color:#fff;border-color:#3A3E47" onclick="abrirRefeicao('${p.r.id}')">Ver refeição</button><button class="btn" style="flex:1;color:var(--txt)" onclick="abrirRefeicao('${p.r.id}');sugerirPratos()">Sugerir pratos</button></div></section>`;
+      ${p.amanha ? '' : `<button class="btn n-comi" onclick="marcarComi('${p.r.id}')">${CHECK_N} Comi</button>`}
+      <div class="row"><button class="btn" style="flex:1;background:transparent;color:#fff;border-color:#3A3E47" onclick="abrirRefeicao('${p.r.id}')">Ver refeição</button><button class="btn" style="flex:1;background:transparent;color:#fff;border-color:#3A3E47" onclick="abrirRefeicao('${p.r.id}');sugerirPratos()">Sugerir pratos</button></div></section>`;
+    h += htmlSaldo();
     h += htmlAlertaN();
     h += `<input id="n-busca" type="search" placeholder="Buscar refeição, alimento ou prato" aria-label="Buscar na dieta" autocomplete="off" oninput="buscarN(this.value)">`;
     h += `<div id="n-achados" style="display:none;flex-direction:column;gap:14px"></div><div id="n-dia" style="display:flex;flex-direction:column;gap:14px">`;
     h += `<div class="row" style="justify-content:space-between;align-items:baseline"><h2>Refeições do dia</h2>${d.resumo && d.resumo.kcal ? `<span class="small muted">${Math.round(d.resumo.kcal)} kcal no dia</span>` : ''}</div>`;
-    h += d.refeicoes.map(r => `<button class="m-linha" style="text-align:left" onclick="abrirRefeicao('${r.id}')"><b class="cond n-hora">${r.horario || '--:--'}</b><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b style="font-size:16px;font-weight:600">${esc(r.nome)}${hojeN(r.id) ? ' <span class="n-troca">trocada hoje</span>' : ''}</b><span class="small muted n-corta">${esc(resumoItens(r) || r.porcoes.map(rotPorcao).join(' + '))}</span>${macrosDe(r) ? `<span class="small muted">${macrosDe(r).kcal ?? '—'} kcal · ${macrosTxt(macrosDe(r))}</span>` : ''}</span>${setaN}</button>`).join('');
+    h += d.refeicoes.map(r => `<div class="m-linha n-linha"><button class="n-abre" onclick="abrirRefeicao('${r.id}')"><b class="cond n-hora">${r.horario || '--:--'}</b><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b style="font-size:16px;font-weight:600">${esc(r.nome)}${hojeN(r.id) ? ' <span class="n-troca">trocada hoje</span>' : ''}</b><span class="small muted n-corta">${esc(resumoItens(r) || r.porcoes.map(rotPorcao).join(' + '))}</span>${regDe(r.id) && regDe(r.id).tipo !== 'plano' ? `<span class="small" style="color:#8A5F00;font-weight:600">${regDe(r.id).tipo === 'pulou' ? 'Não comi' : esc(regDe(r.id).nome) + ' · ' + regDe(r.id).macros.kcal + ' kcal'}</span>` : macrosDe(r) ? `<span class="small muted">${macrosDe(r).kcal ?? '—'} kcal · ${macrosTxt(macrosDe(r))}</span>` : ''}</span></button>${botaoComi(r)}</div>`).join('');
     if(d.lista.length) h += `<button class="lista-link" onclick="abrirTabela(null)"><span><b>Tabela de substituição</b><span class="muted small">${d.lista.length} alimentos por grupo, com a porção de cada um</span></span>${setaN}</button>`;
     if((d.orientacoes || []).length) h += `<section class="card"><b style="font-size:15px">Orientações do nutricionista</b>${d.orientacoes.map(o => `<p class="small" style="margin:0;line-height:1.5">${esc(o)}</p>`).join('')}</section>`;
     h += `<button class="lista-link" onclick="go('nconfig')"><span><b>Dieta e alertas</b><span class="muted small">enviar PDFs, e-mail do nutricionista, alergias e horários</span></span>${setaN}</button></div>`;
@@ -179,6 +197,7 @@ function renderRefeicao(){
     const blocos = []; its.forEach(i => { const u = blocos[blocos.length - 1]; if(u && u.p === i.prato) u.l.push(i); else blocos.push({ p: i.prato, l: [i] }); });
     h += `<div class="row" style="justify-content:space-between"><h2>${hoje ? 'Hoje, com as suas trocas' : 'No plano'}</h2>${hoje ? '<button class="btn" onclick="voltarAoPlano()">Voltar ao plano</button>' : ''}</div><section class="card n-tab" id="nr-itens">${blocos.map(b => (b.p ? `<b class="n-prato">${esc(b.p)}</b>` : '') + b.l.map(i => `<div class="n-item${b.p ? ' dentro' : ''}">${i.novo ? `<i style="background:${corGr(i.grupo)}"></i>` : ''}<span><b>${esc(i.alimento)}</b><small>${esc(i.medida || '')}${i.alt ? ' · alternativa' : ''}</small></span><b class="cond">${i.g ? fmtNum(i.g) + ' ' + (i.un || 'g') : ''}</b></div>`).join('')).join('')}</section>`;
   }
+  h += htmlRegistroRef(r);
   h += `<h2>Trocar ou pedir sugestão</h2><section class="card" id="nr-conversa"><div id="nr-chat" class="n-chat" role="log" aria-live="polite"></div>
     <div class="row n-atalhos">${['Sugerir pratos', 'Trocar a proteína', 'Algo mais rápido'].map(t => `<button class="chip" onclick="mandarChat('${t}')">${t}</button>`).join('')}</div>
     <form class="row" onsubmit="event.preventDefault();mandarChat()"><input id="nr-msg" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Escreva o que quer trocar ou comer" placeholder="Ex.: não quero arroz hoje"><button class="n-enviar" id="nr-ir" aria-label="Enviar">${icoL('<path d="M12 19V5M6 11l6-6 6 6"/>', 22)}</button></form></section>`;
@@ -243,8 +262,11 @@ function sugerirPratos(){ mandarChat('Sugerir pratos'); }
 let ntUltima = null;       // última troca feita nesta tela: é a que dá para desfazer
 async function gravarHoje(id, dados){
   const dia = diaN();
+  if(dados){ const t = contaTrocas(refN(id), dados).m; dados = { ...dados, total: t || undefined }; }
   try{ await salvarN({ secao: 'hoje', dia, refeicao: id, dados }); }catch(e){ toast('Não trocou: ' + erroN(e), 6000); return false; }
-  NT.hoje = [...(NT.hoje || []).filter(x => !(x.refeicao === id && x.dia === dia)), ...(dados ? [{ dia, refeicao: id, dados }] : [])]; guardarN(); return true;
+  NT.hoje = [...(NT.hoje || []).filter(x => !(x.refeicao === id && x.dia === dia)), ...(dados ? [{ dia, refeicao: id, dados }] : [])]; guardarN();
+  const reg = regDe(id); if(reg && reg.tipo === 'plano') await marcarComi(id, dia, true);     // já tinha marcado: a conta do dia acompanha a troca
+  return true;
 }
 let ntGravando = false;
 async function escolherTroca(mi, ti, k){
@@ -269,7 +291,7 @@ async function voltarAoPlano(){ if(await gravarHoje(ntRef, null)){ ntUltima = nu
 async function usarPrato(p){
   const id = ntRef, r = refN(id), fica = r.itens.filter(i => /creatina|^agua/.test(semAc(i.alimento)));
   const itens = [...p.itens.map(x => ({ prato: p.nome, alimento: x.alimento, medida: medidaVezes(x), g: x.g, un: x.un, grupo: x.grupo, porcoes: x.porcoes, novo: true })), ...fica];
-  if(await gravarHoje(id, { itens, macros: { ...p.macros, est: true } })){ ntUltima = null; renderRefeicao(); toast('Prato definido para hoje.'); document.getElementById('nr-itens').scrollIntoView({ block: 'center' }); }
+  if(await gravarHoje(id, { itens, base: itens, macros: { ...p.macros, est: true } })){ ntUltima = null; renderRefeicao(); toast('Prato definido para hoje.'); document.getElementById('nr-itens').scrollIntoView({ block: 'center' }); }
 }
 function htmlPrato(p, guardado, mi, pi){
   const conf = (p.conferencia || []).filter(c => !c.livre), ruins = conf.filter(c => c.ok === false), duvida = conf.filter(c => c.ok == null);
@@ -298,6 +320,173 @@ async function mudarHora(hora, alerta){
   const r = refN(ntRef), novo = { horario: hora == null ? r.horario || '' : hora, alerta: alerta == null ? r.alerta !== false : alerta };
   try{ await salvarN({ secao: 'refeicao', refeicao: r.id, ...novo }); r.horario = novo.horario || null; r.alerta = novo.alerta; guardarN(); toast(novo.alerta && novo.horario ? `${r.nome}: aviso ${+cfgN('antecedencia') ? cfgN('antecedencia') + ' min antes das' : 'às'} ${novo.horario}.` : 'Salvo.'); }
   catch(e){ toast('Não salvou: ' + erroN(e), 6000); renderRefeicao(); }
+}
+
+/* ---------- o que foi comido ---------- */
+const CHECK_N = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let ntDia = null, ntVoltaComer = 'nutricao', ntOcupado = false;     // dia aberto no relatório; de onde veio a tela "O que você comeu"
+const regsDe = dia => (NT && NT.registros || []).filter(x => x.dia === dia);
+const regDe = (id, dia = diaN()) => regsDe(dia).find(x => x.refeicao === id);
+const maisDias = (dia, n) => { const d = new Date(dia + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE'); };
+const nomeDia = dia => dia === diaN() ? 'Hoje' : dia === maisDias(diaN(), -1) ? 'Ontem' : new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'numeric' }).replace(/^./, c => c.toUpperCase());
+const milN = n => Math.round(n).toLocaleString('pt-BR');
+/* meta e refeições do dia: hoje vale a dieta em uso; dia passado fica como foi registrado */
+function planoDoDia(dia){
+  const g = (NT.dias || []).find(x => x.dia === dia), d = dietaN(); if(g && dia < diaN()) return g;
+  if(!d) return g || { meta: null, refeicoes: [] };
+  const soma = k => d.refeicoes.reduce((t, r) => t + (r.macros && r.macros[k] || 0), 0);
+  return { meta: d.resumo && d.resumo.kcal ? d.resumo : { kcal: soma('kcal'), p: soma('p'), c: soma('c'), g: soma('g') }, refeicoes: d.refeicoes.map(r => ({ id: r.id, nome: r.nome })) };
+}
+function totalDia(dia){
+  const rs = regsDe(dia), t = { kcal: 0, p: 0, c: 0, g: 0, semMacro: false, est: false, n: rs.length };
+  rs.forEach(x => { ['kcal', 'p', 'c', 'g'].forEach(k => { if(x.macros[k] == null) t.semMacro = true; else t[k] += x.macros[k]; }); if(x.origem === 'estimado') t.est = true; });
+  return t;
+}
+async function gravarRegistro(reg){
+  await salvarN({ secao: 'registro', ...reg });
+  NT.registros = [...(NT.registros || []).filter(x => x.id !== reg.id && !(reg.refeicao && x.refeicao === reg.refeicao && x.dia === reg.dia)), reg]; 
+  if(!(NT.dias || []).some(x => x.dia === reg.dia)) NT.dias = [...(NT.dias || []), { dia: reg.dia, ...planoDoDia(reg.dia) }];
+  guardarN();
+}
+function redesenharN(){ if(naTela('nutricao')) renderNutricao(); else if(naTela('nref')) renderRefeicao(); else if(naTela('ndia')) renderDia(); }
+async function marcarComi(id, dia = diaN(), quieto, tipo = 'plano'){
+  if(ntOcupado && !quieto) return;
+  const r = refN(id), m = r && macrosDe(r, dia);
+  if(!r){ toast('Esta refeição não está mais na dieta em uso.'); return; }
+  if(tipo === 'plano' && (!m || m.kcal == null)){ toast('Esta refeição está sem calorias. Preencha em Dieta e alertas, Editar a dieta em uso.', 6000); return; }
+  const ant = regDe(id, dia); ntOcupado = true;
+  try{
+    await gravarRegistro({ id: ant ? ant.id : uuidL(), dia, refeicao: id, tipo, nome: r.nome, itens: tipo === 'plano' ? itensDe(r, dia).filter(i => !i.alt).map(i => ({ alimento: i.alimento, qtd: i.g, un: i.un || 'g' })) : [], macros: tipo === 'plano' ? { kcal: m.kcal, p: m.p, c: m.c, g: m.g } : { kcal: 0, p: 0, c: 0, g: 0 }, origem: 'plano' });
+    if(!quieto) toast(tipo === 'plano' ? `${r.nome}: marcado.` : `${r.nome}: não comi.`);
+  }catch(e){ toast('Não marcou: ' + erroN(e), 6000); }
+  ntOcupado = false; if(!quieto) redesenharN();
+}
+async function desmarcar(id){
+  const x = (NT.registros || []).find(r => r.id === id); if(!x || ntOcupado) return;
+  if(x.tipo === 'outro' && !confirm(`Excluir "${x.nome}" do dia?`)) return;
+  ntOcupado = true;
+  try{ await salvarN({ secao: 'registro_excluir', id }); NT.registros = NT.registros.filter(r => r.id !== id); guardarN(); }catch(e){ toast('Não desmarcou: ' + erroN(e), 6000); }
+  ntOcupado = false; redesenharN();
+}
+function botaoComi(r, dia = diaN()){
+  const x = regDe(r.id, dia);
+  return x ? `<button class="n-check on${x.tipo === 'plano' ? '' : ' fora'}" onclick="desmarcar('${x.id}')" aria-label="${esc(r.nome)}: ${x.tipo === 'plano' ? 'comi' : x.tipo === 'pulou' ? 'não comi' : 'comi outra coisa'}. Toque para desmarcar">${x.tipo === 'pulou' ? '–' : CHECK_N}</button>`
+    : `<button class="n-check" onclick="marcarComi('${r.id}','${dia}')" aria-label="Marcar ${esc(r.nome)} como comido"><span>Comi</span></button>`;
+}
+function htmlRegistroRef(r){
+  const x = regDe(r.id);
+  if(!x) return `<div class="row"><button class="btn escuro" style="flex:1" onclick="marcarComi('${r.id}')">Comi</button><button class="btn" style="flex:1.4" onclick="abrirComer('${r.id}')">Comi outra coisa</button></div><button class="n-so" onclick="marcarComi('${r.id}',undefined,false,'pulou')">Não comi esta refeição</button>`;
+  return `<div class="n-feito${x.tipo === 'plano' ? '' : ' fora'}"><span><b>${x.tipo === 'plano' ? '✓ Comi' : x.tipo === 'pulou' ? 'Não comi' : 'Comi: ' + esc(x.nome)}</b><small>${x.tipo === 'pulou' ? 'Conta como zero no dia.' : `${milN(x.macros.kcal)} kcal · ${macrosTxt(x.macros)}`}</small></span><button class="btn" onclick="desmarcar('${x.id}')">Desmarcar</button></div>`;
+}
+
+/* ---------- relatório do dia ---------- */
+const NUTRIS = [['kcal', 'Calorias', '#16181D', 'kcal'], ['p', 'Proteína', '#D63A22', 'g'], ['c', 'Carboidrato', '#E3A21A', 'g'], ['g', 'Gordura', '#4A90C2', 'g']];
+function htmlBarra(k, t, meta, curto){
+  const [, nome, cor, un] = NUTRIS.find(x => x[0] === k), alvo = meta && meta[k], v = t[k], dif = alvo ? v - alvo : 0;
+  const perto = alvo && Math.abs(dif) <= alvo * .05, txt = !alvo ? '' : perto ? 'na meta' : dif < 0 ? `faltam ${milN(-dif)} ${un}` : `${milN(dif)} ${un} acima`;
+  return `<div class="n-barra"><div class="row" style="justify-content:space-between;align-items:baseline"><b>${nome}</b><span class="small"><b>${milN(v)}</b>${alvo ? ` de ${milN(alvo)}` : ''} ${un}</span></div><div class="n-trilho"><i style="width:${alvo ? Math.min(100, v / alvo * 100) : 0}%;background:${cor}"></i></div>${curto ? '' : `<span class="small muted">${txt}</span>`}</div>`;
+}
+function htmlSaldo(){
+  const dia = diaN(), t = totalDia(dia), m = planoDoDia(dia).meta, falta = m && m.kcal ? m.kcal - t.kcal : null;
+  return `<section class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:16px">Consumido hoje</b><span class="small muted">${falta == null ? '' : falta >= 0 ? `faltam ${milN(falta)} kcal` : `${milN(-falta)} kcal acima`}</span></div>
+    ${htmlBarra('kcal', t, m, true)}<div class="n-tres">${['p', 'c', 'g'].map(k => htmlBarra(k, t, m, true)).join('')}</div>
+    <div class="row"><button class="btn" style="flex:1.4" onclick="abrirComer(null)">+ Comi outra coisa</button><button class="btn" style="flex:1" onclick="abrirDia()">Ver relatório</button></div></section>`;
+}
+function abrirDia(dia){ ntDia = dia || diaN(); go('ndia'); }
+function renderDia(){
+  if(!NT || !dietaN()) return go('nutricao');
+  ntDia = ntDia || diaN();
+  const p = planoDoDia(ntDia), t = totalDia(ntDia), m = p.meta, hoje = ntDia === diaN(), editavel = ntDia >= maisDias(diaN(), -7), prim = maisDias(diaN(), -30);
+  const sem = p.refeicoes.filter(r => !regDe(r.id, ntDia)), extras = regsDe(ntDia).filter(x => !x.refeicao || !p.refeicoes.some(r => r.id === x.refeicao));
+  let h = `<div class="row" style="justify-content:space-between"><button class="ico" onclick="abrirDia('${maisDias(ntDia, -1)}')" aria-label="Dia anterior" ${ntDia <= prim ? 'disabled' : ''}>‹</button><b style="font-size:17px">${nomeDia(ntDia)}</b><button class="ico" onclick="abrirDia('${maisDias(ntDia, 1)}')" aria-label="Dia seguinte" ${hoje ? 'disabled' : ''}>›</button></div>`;
+  if(!t.n) h += `<section class="card"><b>Nada marcado ${hoje ? 'ainda' : 'neste dia'}</b><span class="small muted" style="line-height:1.5">Toque em "Comi" nas refeições que você fez para montar o relatório.</span></section>`;
+  else{
+    h += `<section class="card" style="gap:14px">${NUTRIS.map(x => htmlBarra(x[0], t, m)).join('')}
+      ${sem.length ? `<span class="small n-selo alerta">Relatório parcial: ${sem.length === 1 ? 'falta marcar' : 'faltam marcar'} ${esc(sem.map(r => r.nome.toLowerCase()).join(', '))}.</span>` : '<span class="small n-selo">✓ Todas as refeições marcadas</span>'}
+      ${t.semMacro ? '<span class="small muted">Há registro só com calorias: os macros do dia podem estar abaixo do real.</span>' : ''}<span class="small muted">Os valores são aproximados${t.est ? ', e parte deles foi estimada pela IA' : ''}.</span></section>`;
+  }
+  const linha = (nome, x, r) => `<div class="m-linha n-linha"><span class="n-abre" style="flex-direction:column;align-items:flex-start;gap:3px"><b style="font-size:16px;font-weight:600">${esc(nome)}</b><span class="small muted">${!x ? 'sem registro' : x.tipo === 'pulou' ? 'não comi' : `${r && x.tipo === 'outro' ? 'Comi: ' + esc(x.nome) + ' · ' : ''}${milN(x.macros.kcal)} kcal · ${macrosTxt(x.macros)}`}</span>${x && x.tipo === 'outro' && x.itens.length ? `<span class="small muted">${esc(x.itens.map(i => `${i.alimento} ${fmtNum(i.qtd)} ${i.un}`).join(', '))}</span>` : ''}</span>${!editavel ? '' : r ? (refN(r.id) || x ? botaoComi(r, ntDia) : '') : `<button class="ico" onclick="desmarcar('${x.id}')" aria-label="Excluir ${esc(nome)}">✕</button>`}</div>`;
+  h += `<h2>Refeições</h2>` + p.refeicoes.map(r => linha(r.nome, regDe(r.id, ntDia), r)).join('');
+  if(extras.length) h += `<h2>Fora das refeições</h2>` + extras.map(x => linha(x.nome, x, null)).join('');
+  if(editavel) h += `<button class="btn escuro" style="min-height:52px" onclick="abrirComer(null)">+ Comi outra coisa</button>`;
+  const dias = [...Array(7)].map((_, i) => maisDias(diaN(), i - 6)), max = Math.max(...dias.map(d => Math.max(totalDia(d).kcal, planoDoDia(d).meta && planoDoDia(d).meta.kcal || 0)), 1), alvo = m && m.kcal;
+  h += `<h2>Últimos 7 dias</h2><section class="card"><div class="n-semana">${alvo ? `<i class="n-alvo" style="bottom:${24 + alvo / max * 96}px"></i>` : ''}${dias.map(d => { const k = totalDia(d); return `<button class="${d === ntDia ? 'on' : ''}" onclick="abrirDia('${d}')" aria-label="${nomeDia(d)}: ${k.n ? milN(k.kcal) + ' kcal' : 'sem registro'}"><span style="height:${k.n ? Math.max(4, k.kcal / max * 96) : 0}px"></span><small>${new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 3)}</small></button>`; }).join('')}</div><span class="small muted">Calorias por dia.${alvo ? ` A linha é a meta de ${milN(alvo)} kcal.` : ''}</span></section>`;
+  document.getElementById('nd-conteudo').innerHTML = h;
+}
+
+/* ---------- comi outra coisa ---------- */
+let ntCome = null;      // rascunho { refeicao, modo, fotos, texto, est, nome, kcal, p, c, g }
+function abrirComer(ref){
+  ntVoltaComer = naTela('ndia') ? 'ndia' : naTela('nref') ? 'nref' : 'nutricao';
+  ntCome = { id: uuidL(), dia: naTela('ndia') ? ntDia : diaN(), refeicao: ref || '', modo: 'ia', fotos: [], texto: '', est: null, nome: '', kcal: '', p: '', c: '', g: '' };
+  go('ncomer');
+}
+function sairDoComer(){ ntCome = null; go(ntVoltaComer); }
+const somaEst = e => e.itens.reduce((t, i) => { ['kcal', 'p', 'c', 'g'].forEach(k => t[k] += i[k] * i.qtd / i.base); return t; }, { kcal: 0, p: 0, c: 0, g: 0 });
+function renderComer(){
+  const n = ntCome; if(!n) return go('nutricao');
+  const refs = planoDoDia(n.dia).refeicoes, ia = n.modo === 'ia', e = n.est;
+  let h = `<section class="card"><label class="small muted" for="nk-ref">${n.dia === diaN() ? 'Quando foi' : 'Quando foi, em ' + nomeDia(n.dia).toLowerCase()}</label><select id="nk-ref" onchange="ntCome.refeicao=this.value"><option value="">Extra, fora das refeições</option>${refs.map(r => `<option value="${esc(r.id)}" ${r.id === n.refeicao ? 'selected' : ''}>No lugar de: ${esc(r.nome)}${regDe(r.id, n.dia) ? ' (já marcada)' : ''}</option>`).join('')}</select></section>
+    <div class="row"><button class="chip${ia ? ' on' : ''}" style="flex:1" aria-pressed="${ia}" onclick="ntCome.modo='ia';renderComer()">Foto ou descrição</button><button class="chip${ia ? '' : ' on'}" style="flex:1" aria-pressed="${!ia}" onclick="ntCome.modo='sei';renderComer()">Sei os valores</button></div>`;
+  if(ia){
+    h += `<section class="card">${n.fotos.length ? `<div class="l-fotos">${n.fotos.map((f, i) => `<div class="l-foto"><img src="${f}" alt="Foto ${i + 1}"><div><button aria-label="Remover a foto ${i + 1}" onclick="ntCome.fotos.splice(${i},1);renderComer()">✕</button></div></div>`).join('')}</div>` : ''}
+      ${n.fotos.length < 3 ? `<label class="l-add">+ ${n.fotos.length ? 'Outra foto' : 'Tirar ou escolher foto'}<input type="file" accept="image/*" multiple hidden onchange="fotosComer(this)"></label>` : ''}
+      <label class="small muted" for="nk-texto">O que foi e quanto. Quanto mais detalhe, melhor a conta.</label><textarea id="nk-texto" class="n-area" rows="3" maxlength="600" placeholder="Ex.: 2 fatias de pizza de calabresa e 1 copo de suco de laranja" oninput="ntCome.texto=this.value">${esc(n.texto)}</textarea>
+      <button class="btn escuro" id="nk-est" onclick="estimarComer()">${e ? 'Estimar de novo' : 'Estimar calorias e macros'}</button><div class="status" id="nk-status" role="status"></div></section>`;
+    if(e) h += `<h2 id="nk-res">${esc(e.nome)}</h2><section class="card"><div id="nk-total"></div>
+      <span class="small muted" style="line-height:1.5">${{ alta: 'Estimativa da IA.', media: 'Estimativa da IA, com alguma dúvida na quantidade.', baixa: 'Estimativa bem incerta: a quantidade ou o preparo não deu para ver.' }[e.confianca] || 'Estimativa da IA.'} Corrija as quantidades que souber.</span>
+      ${e.duvidas.length ? `<span class="small n-selo alerta" style="line-height:1.5">Ajuda a acertar: ${e.duvidas.map(esc).join(' ')} Responda acima e estime de novo.</span>` : ''}
+      <div class="n-tab">${e.itens.map((i, k) => `<div class="n-item"><span><b>${esc(i.alimento)}</b><small id="nk-k${k}"></small></span><input class="n-qtd" type="number" inputmode="decimal" min="0" value="${i.qtd}" aria-label="Quantidade de ${esc(i.alimento)} em ${i.un}" oninput="mudarQtd(${k},this.value)"><small>${i.un}</small><button class="n-x" onclick="tirarItem(${k})" aria-label="Tirar ${esc(i.alimento)}">✕</button></div>`).join('')}</div></section>`;
+  }else h += `<section class="card"><label class="small muted" for="nk-nome">O que foi</label><input id="nk-nome" maxlength="80" autocomplete="off" placeholder="Ex.: Barra de proteína" value="${esc(n.nome)}" oninput="ntCome.nome=this.value;botaoComer()">
+      <div class="m-campos">${[['kcal', 'kcal'], ['p', 'Proteína'], ['c', 'Carbo'], ['g', 'Gordura']].map(([k, t]) => `<label>${t}<input id="nk-${k}" type="text" inputmode="decimal" value="${esc(n[k])}" oninput="ntCome.${k}=this.value;botaoComer()"></label>`).join('')}</div>
+      <span class="small muted" style="line-height:1.5">Valores do que você comeu, não por 100 g. Se deixar as calorias vazias, elas são calculadas pelos macros.</span></section>`;
+  document.getElementById('nk-conteudo').innerHTML = h; if(e && ia) totalComer(); botaoComer();
+}
+function totalComer(){
+  const e = ntCome.est, t = somaEst(e);
+  document.getElementById('nk-total').innerHTML = htmlMacros({ kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), g: Math.round(t.g), est: true });
+  e.itens.forEach((i, k) => document.getElementById('nk-k' + k).textContent = `${Math.round(i.kcal * i.qtd / i.base)} kcal`);
+}
+function mudarQtd(k, v){ ntCome.est.itens[k].qtd = numIn(v) || 0; totalComer(); botaoComer(); }
+function tirarItem(k){ const e = ntCome.est; e.itens.splice(k, 1); if(!e.itens.length) ntCome.est = null; renderComer(); }
+/* o que vai ser gravado, ou null se ainda falta algo */
+function valoresComer(){
+  const n = ntCome; if(!n) return null;
+  if(n.modo === 'ia'){
+    if(!n.est) return null; const t = somaEst(n.est); if(!t.kcal && !n.est.itens.some(i => i.qtd)) return null;
+    return { nome: n.est.nome, itens: n.est.itens.filter(i => i.qtd).map(i => ({ alimento: i.alimento, qtd: i.qtd, un: i.un })), macros: { kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), g: Math.round(t.g) }, origem: 'estimado' };
+  }
+  const v = k => String(n[k]).trim() === '' ? null : numIn(n[k]), m = { kcal: v('kcal'), p: v('p'), c: v('c'), g: v('g') };
+  if(m.kcal == null && [m.p, m.c, m.g].every(x => x != null)) m.kcal = Math.round(m.p * 4 + m.c * 4 + m.g * 9);
+  return n.nome.trim() && m.kcal != null ? { nome: n.nome.trim(), itens: [], macros: m, origem: 'digitado' } : null;
+}
+function botaoComer(){
+  const b = document.getElementById('nk-ir'), v = valoresComer(); b.disabled = !v || ntOcupado; b.style.opacity = v ? 1 : .5;
+  b.textContent = v ? `Salvar ${milN(v.macros.kcal)} kcal` : ntCome && ntCome.modo === 'sei' ? 'Preencha o nome e os valores' : 'Estime antes de salvar';
+}
+async function fotosComer(inp){
+  const arqs = [...inp.files], n = ntCome; inp.value = '';
+  if(n.fotos.length + arqs.length > 3) toast('Até 3 fotos por registro.');
+  for(const a of arqs.slice(0, 3 - n.fotos.length)) try{ n.fotos.push(await reduzirFoto(a)); }catch(e){ toast('Uma foto ficou de fora: ' + e.message); }
+  if(ntCome === n && naTela('ncomer')) renderComer();
+}
+async function estimarComer(){
+  const n = ntCome, b = document.getElementById('nk-est'), st = document.getElementById('nk-status');
+  if(!n.fotos.length && !n.texto.trim()){ st.innerHTML = '<span class="err">Mande uma foto ou descreva o que comeu.</span>'; return; }
+  b.disabled = true; st.textContent = 'Estimando… pode levar meio minuto.';
+  try{
+    const r = await n8n('nutr-estimar', { method: 'POST', timeout: 95000, body: JSON.stringify({ fotos: n.fotos, texto: n.texto }) });
+    n.est = { nome: r.nome, confianca: r.confianca, duvidas: r.duvidas || [], itens: r.itens.map(i => ({ ...i, base: i.qtd })) };
+    if(ntCome === n && naTela('ncomer') && n.modo === 'ia'){ renderComer(); document.getElementById('nk-res').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  }catch(e){ if(ntCome === n && naTela('ncomer') && n.modo === 'ia'){ document.getElementById('nk-est').disabled = false; document.getElementById('nk-status').innerHTML = `<span class="err">${esc(erroN(e))}</span>`; } }
+}
+async function salvarComer(){
+  const n = ntCome, v = valoresComer(); if(!v || ntOcupado) return;
+  const ant = n.refeicao && regDe(n.refeicao, n.dia);
+  if(ant && !confirm('Esta refeição já está marcada. Trocar pelo novo registro?')) return;
+  ntOcupado = true; botaoComer();
+  try{ await gravarRegistro({ id: n.id, dia: n.dia, refeicao: n.refeicao || null, tipo: 'outro', ...v }); ntOcupado = false; sairDoComer(); toast(`${v.nome}: registrado.`); }
+  catch(e){ ntOcupado = false; botaoComer(); toast('Não salvou: ' + erroN(e), 6000); }
 }
 
 /* ---------- enviar PDFs ---------- */
@@ -371,7 +560,7 @@ function lerItens(i, txt){
   const r = ntRev.dados.refeicoes[i], antes = r.itens;
   r.itens = txt.split('\n').map(l => l.split('|').map(x => x.trim())).filter(c => c[0]).map((c, k) => {
     const v = antes.find(a => a.alimento === c[0] && a.medida === (c[1] || null)) || antes.find(a => a.alimento === c[0]) || (antes.length === txt.split('\n').filter(x => x.trim()).length ? antes[k] : null) || {};
-    return { prato: v.prato || null, alimento: c[0].slice(0, 120), medida: (c[1] || '').slice(0, 80) || null, g: numIn((c[2] || '').replace(/\s*g$/i, '')), alt: v.alt === true };
+    return { prato: v.prato || null, alimento: c[0].slice(0, 120), medida: (c[1] || '').slice(0, 80) || null, g: numIn((c[2] || '').replace(/\s*g$/i, '')), alt: v.alt === true, ...(v.m && v.alimento === c[0] ? { m: v.m } : {}) };
   });
 }
 function mudarMacro(i, k, v){ const r = ntRev.dados.refeicoes[i]; r.macros = r.macros || { kcal: null, p: null, c: null, g: null }; r.macros[k] = numIn(v); r.macros.est = false; }
@@ -415,7 +604,11 @@ function renderNConfig(){
       <label class="small muted" for="nc-ant">Quanto tempo antes</label><select id="nc-ant" onchange="mudarCfgN('antecedencia',this.value)">${[0, 5, 10, 15, 30, 60].map(n => `<option value="${n}" ${+cfgN('antecedencia') === n ? 'selected' : ''}>${n ? n + ' minutos antes' : 'Na hora'}</option>`).join('')}</select>
       ${on && !pushAtivo() ? (pushSuportado() ? '<button class="btn escuro" onclick="ligarAlertaN()">Ativar neste aparelho</button>' : '<span class="small muted">No iPhone, abra o Ritmo pelo ícone da tela inicial para ativar.</span>') : ''}
       ${on && pushAtivo() ? '<button class="btn" onclick="testarAlertaN()">Enviar teste</button>' : ''}
-      <span class="small muted">O horário de cada refeição se muda dentro dela.</span></section>`;
+      <span class="small muted">O horário de cada refeição se muda dentro dela. Refeição já marcada não avisa.</span></section>
+    <section class="card"><b style="font-size:16px">Relatório do dia</b><p class="small muted" style="margin:0;line-height:1.5">No fim do dia, compara o que você marcou com a meta da dieta.</p>
+      <label class="sw">Avisar no fim do dia<input type="checkbox" ${cfgN('relatorio') === 'sim' ? 'checked' : ''} onchange="mudarCfgN('relatorio',this.checked?'sim':'nao')"></label>
+      <label class="n-campo-h" for="nc-rel">Horário<input id="nc-rel" type="time" value="${cfgN('relatorio_hora') || '22:00'}" onchange="if(this.value)mudarCfgN('relatorio_hora',this.value)"></label>
+      ${pushAtivo() || !pushSuportado() ? '' : '<button class="btn escuro" onclick="ligarAlertaN()">Ativar avisos neste aparelho</button>'}</section>`;
 }
 async function mudarCfgN(k, v){
   try{ await salvarN({ secao: 'config', [k]: v.trim() }); if(NT){ NT.config = { ...NT.config, [k]: v.trim() }; guardarN(); } toast('Salvo.'); }
@@ -426,5 +619,5 @@ async function mudarCfgN(k, v){
 /* ---------- aberturas ---------- */
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && naTela('nutricao')){ renderNutricao(); carregarNutricao(false); } });
 /* toque na notificação */
-function abrirDoAviso(aba){ if(aba === 'nutricao' && !run && !store.get('musc_sessao', null)) irAba('nutricao'); }
+function abrirDoAviso(aba){ if(!['nutricao', 'relatorio'].includes(aba) || run || store.get('musc_sessao', null)) return; irAba('nutricao'); if(aba === 'relatorio') abrirDia(); }
 if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if(e.data && e.data.aba) abrirDoAviso(e.data.aba); });
