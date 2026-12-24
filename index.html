@@ -13,8 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=23">
-<link rel="stylesheet" href="css/leitura.css?v=23">
+<link rel="stylesheet" href="css/estilo.css?v=25">
+<link rel="stylesheet" href="css/leitura.css?v=25">
+<link rel="stylesheet" href="css/nutricao.css?v=25">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -181,7 +182,7 @@
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px">v23</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px">v25</span>
   </header>
   <div class="wrap">
     <section class="card" aria-label="Banco de dados">
@@ -251,8 +252,8 @@
     </section>
 
     <section class="card" aria-label="Alerta de descanso">
-      <div class="card-h"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></span><b>Alerta de descanso</b><span class="estado" id="c-est-push">Desligado</span></div>
-      <p class="muted small" style="margin:0">Na musculação, avisa quando o descanso acabar, mesmo com o Ritmo fechado ou a tela bloqueada. Precisa de internet e do app aberto pelo ícone da tela inicial.</p>
+      <div class="card-h"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></span><b>Alertas no celular</b><span class="estado" id="c-est-push">Desligado</span></div>
+      <p class="muted small" style="margin:0">Avisa quando o descanso acabar e antes das refeições, mesmo com o Ritmo fechado ou a tela bloqueada. Precisa de internet e do app aberto pelo ícone da tela inicial.</p>
       <div class="row"><button class="btn" id="c-push-btn" onclick="ativarPush()">Ativar alerta</button><button class="btn" onclick="testarPush()">Enviar teste</button></div>
     </section>
 
@@ -433,14 +434,64 @@
   </div>
 </section>
 
+<!-- NUTRIÇÃO: dia -->
+<section class="screen" id="s-nutricao">
+  <header style="padding-top:20px"><h1 style="font-size:34px">Nutrição</h1><button class="ico" onclick="go('nconfig')" aria-label="Dieta e alertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button></header>
+  <div class="wrap" id="n-conteudo" style="padding-bottom:104px"></div>
+  <div id="n-nav"></div>
+</section>
+
+<!-- NUTRIÇÃO: refeição -->
+<section class="screen" id="s-nref">
+  <header><button class="ico" onclick="go('nutricao')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="nr-titulo"></h1></header>
+  <div class="wrap" id="nr-conteudo"></div>
+</section>
+
+<!-- NUTRIÇÃO: tabela de substituição -->
+<section class="screen" id="s-ntabela">
+  <header><button class="ico" id="nb-voltar" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="nb-titulo"></h1></header>
+  <div class="wrap">
+    <div class="row" id="nb-grupos" style="flex-wrap:wrap"></div>
+    <p class="small" id="nb-info" style="margin:0;line-height:1.5"></p>
+    <input id="nb-busca" type="search" placeholder="Buscar neste grupo" aria-label="Buscar neste grupo" autocomplete="off" oninput="renderTabela()">
+    <section class="card n-tab" id="nb-lista"></section>
+  </div>
+</section>
+
+<!-- NUTRIÇÃO: enviar PDFs -->
+<section class="screen" id="s-nenviar">
+  <header><button class="ico" onclick="go('nutricao')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Enviar PDFs</h1></header>
+  <div class="wrap">
+    <p class="muted small" style="margin:0;line-height:1.5">Escolha juntos a dieta, as porções por refeição e a tabela de substituição. Se a tabela não mudou, não precisa mandar de novo: a atual continua valendo.</p>
+    <label class="l-add">+ Escolher PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden onchange="escolherPdfs(this)"></label>
+    <div id="ne-lista" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="status" id="ne-status" role="status"></div>
+  </div>
+  <button class="btn-main" id="ne-ir" onclick="enviarPdfs()">Escolha os PDFs</button>
+</section>
+
+<!-- NUTRIÇÃO: conferir a leitura -->
+<section class="screen" id="s-nrev">
+  <header><button class="ico" onclick="go('nutricao')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="nv-titulo">Conferir dieta</h1></header>
+  <div class="wrap" id="nv-conteudo"></div>
+  <button class="btn-main" id="nv-ir" onclick="salvarRevisao()">Usar esta dieta</button>
+</section>
+
+<!-- NUTRIÇÃO: dieta e alertas -->
+<section class="screen" id="s-nconfig">
+  <header><button class="ico" onclick="go('nutricao')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Dieta e alertas</h1></header>
+  <div class="wrap" id="nc-conteudo"></div>
+</section>
+
 <div class="toast" id="toast" role="status"></div>
-<script src="js/comum.js?v=23"></script>
-<script src="js/musicas.js?v=23"></script>
-<script src="js/esteira.js?v=23"></script>
-<script src="js/spotify.js?v=23"></script>
-<script src="js/config.js?v=23"></script>
-<script src="js/musculacao.js?v=23"></script>
-<script src="js/leitura.js?v=23"></script>
-<script src="js/app.js?v=23"></script>
+<script src="js/comum.js?v=25"></script>
+<script src="js/musicas.js?v=25"></script>
+<script src="js/esteira.js?v=25"></script>
+<script src="js/spotify.js?v=25"></script>
+<script src="js/config.js?v=25"></script>
+<script src="js/musculacao.js?v=25"></script>
+<script src="js/leitura.js?v=25"></script>
+<script src="js/nutricao.js?v=25"></script>
+<script src="js/app.js?v=25"></script>
 </body>
 </html>

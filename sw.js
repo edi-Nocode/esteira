@@ -1,11 +1,11 @@
 /* Ritmo · service worker: guarda o app no aparelho para abrir sem internet.
    Ao publicar uma versão nova, troque VERSAO (e o ?v= nos arquivos do index.html). */
-const VERSAO = 'ritmo-v23';
+const VERSAO = 'ritmo-v25';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
-  'css/estilo.css?v=23', 'css/leitura.css?v=23',
-  'js/comum.js?v=23', 'js/musicas.js?v=23', 'js/esteira.js?v=23',
-  'js/spotify.js?v=23', 'js/config.js?v=23', 'js/musculacao.js?v=23', 'js/leitura.js?v=23', 'js/app.js?v=23'
+  'css/estilo.css?v=25', 'css/leitura.css?v=25', 'css/nutricao.css?v=25',
+  'js/comum.js?v=25', 'js/musicas.js?v=25', 'js/esteira.js?v=25',
+  'js/spotify.js?v=25', 'js/config.js?v=25', 'js/musculacao.js?v=25', 'js/leitura.js?v=25', 'js/nutricao.js?v=25', 'js/app.js?v=25'
 ];
 const FONTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
@@ -51,16 +51,18 @@ self.addEventListener('fetch', e => {
   // n8n, Spotify e o resto passam direto: o app trata a falta de conexão
 });
 
-/* Aviso de fim do descanso (push enviado pelo n8n) */
+/* Avisos de fim do descanso e da hora de comer (push enviado pelo n8n) */
 self.addEventListener('push', e => {
   let d = {}; try{ d = e.data ? e.data.json() : {}; }catch(x){ d = { texto: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Ritmo', {
-    body: d.texto || '', tag: d.tag || 'ritmo', renotify: true, icon: 'icon-180.png', badge: 'icon-180.png', vibrate: [200, 100, 200]
+    body: d.texto || '', tag: d.tag || 'ritmo', renotify: true, icon: 'icon-180.png', badge: 'icon-180.png', vibrate: [200, 100, 200], data: { aba: d.aba || null }
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const aba = (e.notification.data || {}).aba;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./');
+    const c = cs.find(x => 'focus' in x); if(c){ if(aba) c.postMessage({ aba }); return c.focus(); }
+    return self.clients.openWindow(aba ? './?aba=' + aba : './');
   }));
 });
