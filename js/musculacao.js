@@ -41,11 +41,11 @@ async function carregarMusc(avisar){
   if(document.getElementById('s-musc').classList.contains('on')) renderMusc();
 }
 
-/* ---------- abas Esteira / Musculação ---------- */
-function irAba(a){ store.set('aba', a); go(['musc', 'leitura'].includes(a) ? a : 'home'); }
+/* ---------- abas ---------- */
+function irAba(a){ store.set('aba', a); go(['musc', 'leitura', 'nutricao'].includes(a) ? a : 'home'); if(a === 'nutricao') carregarNutricao(false); }
 function navInferior(ativa){
   const item = (id, nome, svg) => `<button role="tab" aria-selected="${ativa === id}" onclick="irAba('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg>${nome}</button>`;
-  return `<nav class="nav-inf" role="tablist" aria-label="Seções">${item('home', 'Esteira', '<path d="M3 17h18M5 17l3-9h10l2 9M8 8l1-4"/>')}${item('musc', 'Musculação', '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>')}${item('leitura', 'Leitura', ICO_LIVRO)}</nav>`;
+  return `<nav class="nav-inf" role="tablist" aria-label="Seções">${item('home', 'Esteira', '<path d="M3 17h18M5 17l3-9h10l2 9M8 8l1-4"/>')}${item('musc', 'Musculação', '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>')}${item('nutricao', 'Nutrição', ICO_PRATO)}${item('leitura', 'Leitura', ICO_LIVRO)}</nav>`;
 }
 
 /* ---------- tela principal ---------- */
@@ -543,8 +543,8 @@ async function ativarPush(){
     const j = sub.toJSON();
     await n8n('musc-push-inscrever', { method: 'POST', body: JSON.stringify({ endpoint: j.endpoint, keys: j.keys, origem: location.origin }) });
     store.set('push_ok', true);
-    toast('Alerta de descanso ativado. Vou mandar um aviso de teste em 5 segundos.', 5000);
-    n8n('musc-push-agendar', { method: 'POST', body: JSON.stringify({ aviso_id: novoId('teste'), segundos: 6, titulo: 'Ritmo', texto: 'Teste: é assim que o fim do descanso vai aparecer.' }) }).catch(() => {});
+    toast('Alertas ativados. Vou mandar um aviso de teste em 5 segundos.', 5000);
+    n8n('musc-push-agendar', { method: 'POST', body: JSON.stringify({ aviso_id: novoId('teste'), segundos: 6, titulo: 'Ritmo', texto: 'Teste: é assim que os alertas vão aparecer.' }) }).catch(() => {});
     renderMusc(); if(document.getElementById('s-config').classList.contains('on')) renderConfig();
   }catch(e){ toast('Não ativou: ' + e.message, 7000); }
 }

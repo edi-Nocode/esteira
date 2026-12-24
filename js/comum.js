@@ -65,6 +65,11 @@ function go(s){
   if(s==='musicas') renderMusicas();
   if(s==='musc') renderMusc();
   if(s==='leitura') renderLeitura();
+  if(s==='nutricao') renderNutricao();
+  if(s==='nref') renderRefeicao();
+  if(s==='ntabela'){ document.getElementById('nb-busca').value = ''; renderTabela(); }
+  if(s==='nrev') renderRevisao();
+  if(s==='nconfig') renderNConfig();
 }
 
 

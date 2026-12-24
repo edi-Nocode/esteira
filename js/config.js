@@ -89,7 +89,7 @@ addEventListener('pageshow', () => {
 
 function testarPush(){
   if(!pushAtivo()){ toast('Ative o alerta primeiro.'); return; }
-  n8n('musc-push-agendar', { method:'POST', body:JSON.stringify({ aviso_id: novoId('teste'), segundos: 6, titulo: 'Ritmo', texto: 'Teste do alerta de descanso.' }) })
+  n8n('musc-push-agendar', { method:'POST', body:JSON.stringify({ aviso_id: novoId('teste'), segundos: 6, titulo: 'Ritmo', texto: 'Teste dos alertas do Ritmo.' }) })
     .then(() => toast('Teste agendado: o aviso chega em uns 5 segundos. Pode sair do app.', 5000))
     .catch(e => toast('Não agendou: ' + e.message, 5000));
 }
