@@ -72,6 +72,14 @@ function go(s){
   if(s==='ntabela'){ document.getElementById('nb-busca').value = ''; renderTabela(); }
   if(s==='nrev') renderRevisao();
   if(s==='nconfig') renderNConfig();
+  if(s==='corpo') renderCorpo();
+  if(s==='cmet') renderMedidaC();
+  if(s==='crev') renderRevC();
+  if(s==='ccomp') renderComposicao();
+  if(s==='cobj') renderObjetivos();
+  if(s==='cmontar') renderMontar();
+  if(s==='cplano') renderPlano();
+  if(s==='cdist') renderDist();
 }
 
 

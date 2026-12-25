@@ -234,7 +234,6 @@ async function abrirLeitor(id){
   if(info && info.concluido_em){ info.concluido_em = null; store.set('leit_lista', L); gravarPos(1, 0); leitGravar('reabrir', { id }, 'fim:' + id); }
   go('leitor'); aplicarPrefs();
   document.getElementById('lr-livro').textContent = t.livro; document.getElementById('lr-trecho').textContent = nomeTrecho({ ...info, ...t });
-  document.getElementById('lr').classList.add('barra'); clearTimeout(abrirLeitor.t); abrirLeitor.t = setTimeout(() => mostrarBarra(false), 2500);
   pedirWakeLock();
   if(store.get('musc_sessao', null)){ renderSessao(); clearInterval(relogioM); relogioM = setInterval(tickSessao, 250); }
   lrDockSig = null; tickDock(); clearInterval(lrRelogio); lrRelogio = setInterval(tickDock, 250);
@@ -243,7 +242,7 @@ async function abrirLeitor(id){
   if(document.fonts && document.fonts.load) document.fonts.load(`22px ${prefsL().familia === 'serif' ? 'Literata' : '"Source Sans 3"'}`).then(() => { if(naTela('leitor')) repaginar(); }).catch(() => {});
 }
 function aoSairDoLeitor(){
-  clearInterval(lrRelogio); lrRelogio = null; clearTimeout(abrirLeitor.t); fecharFolha(); enviarPos(); LT = null;
+  clearInterval(lrRelogio); lrRelogio = null; fecharFolha(); enviarPos(); LT = null;
   document.querySelector('meta[name=theme-color]').content = '#F3F0EA';
   if(!run && !store.get('musc_sessao', null)){ clearInterval(relogioM); try{ wakeLock && wakeLock.release(); }catch(e){} }
 }
@@ -322,7 +321,7 @@ function virar(d){
   if(alvo >= 0 && alvo < lrCols){ lrCol = alvo; posicionar(true); lrAncora = primeiraLetra(lrCol); }
   else if(d > 0){ if(lrOrdem > LT.paginas.length) return; marcarLida(lrOrdem); mostrarPagina(lrOrdem + 1); }
   else { if(lrOrdem === 1) return; mostrarPagina(lrOrdem - 1, { fim: true }); }
-  mostrarBarra(false); salvarPosicao();
+  salvarPosicao();
 }
 function renderPe(){
   const total = LT.paginas.length, p = pagL(lrOrdem), fim = !p;
@@ -359,7 +358,7 @@ function fecharLidas(origem){
   return ` · ${n} ${n === 1 ? 'página lida' : 'páginas lidas'}`;
 }
 
-/* ----- toques: terço esquerdo volta, direito avança, centro mostra a barra; pinça muda a letra ----- */
+/* ----- toques: terço esquerdo volta, direito avança, centro não faz nada; pinça muda a letra ----- */
 (function(){
   const a = document.getElementById('lr-area').parentElement, dedos = new Map(); let ini = null, pinca = null;
   const dist = () => { const [p, q] = [...dedos.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
@@ -380,14 +379,13 @@ function fecharLidas(origem){
     if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ virar(dx < 0 ? 1 : -1); return; }
     if(Math.hypot(dx, dy) > 14) return;
     const r = a.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
-    if(f < 1 / 3) virar(-1); else if(f > 2 / 3) virar(1); else mostrarBarra();
+    if(f < 1 / 3) virar(-1); else if(f > 2 / 3) virar(1);
   });
   document.addEventListener('keydown', e => {
     if(!LT || !naTela('leitor') || lrFolhaTipo) { if(e.key === 'Escape') fecharFolha(); return; }
     if(e.key === 'ArrowRight' || e.key === ' ' && e.target === document.body) virar(1); else if(e.key === 'ArrowLeft') virar(-1);
   });
 })();
-function mostrarBarra(v){ clearTimeout(abrirLeitor.t); document.getElementById('lr').classList.toggle('barra', v); }
 
 /* ----- aparência ----- */
 function aplicarPrefs(){
@@ -402,7 +400,7 @@ function mudarPref(k, v){
   if(lrFolhaTipo === 'letra'){ const o = document.getElementById('lr-tam'); o.textContent = p.fonte; document.getElementById('lr-tam-r').value = p.fonte; document.querySelectorAll('#lr-folha [data-pref]').forEach(b => b.setAttribute('aria-checked', String(String(p[b.dataset.pref]) === b.dataset.v))); }
 }
 function folha(tipo, titulo, html){
-  lrFolhaTipo = tipo; const f = document.getElementById('lr-folha'); mostrarBarra(false);
+  lrFolhaTipo = tipo; const f = document.getElementById('lr-folha');
   f.innerHTML = `<div class="lr-fundo" onclick="fecharFolha()"></div><section class="lr-painel" role="dialog" aria-label="${titulo}"><div class="row"><b class="cond" style="flex:1;font-size:24px">${titulo}</b><button class="lr-ico" onclick="fecharFolha()" aria-label="Fechar">${icoL('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>${html}</section>`;
 }
 function fecharFolha(){ lrFolhaTipo = null; document.getElementById('lr-folha').innerHTML = ''; }

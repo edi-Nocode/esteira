@@ -367,6 +367,8 @@ function mostrarResumo(res, segs, nome){
     document.getElementById('rs-etapas').textContent = `${res.etapasFeitas} de ${segs.length} etapas`;
   }
   if(res.tempo >= 60 && nome){
+    // o treino feito vai para o banco (entra no gasto da semana); só com a aba Corpo instalada, para não prender a fila
+    if(CP) gravar('aval-salvar', { secao: 'esteira', id: uuidL(), treino_id: atual, fim: new Date().toISOString(), tempo_s: Math.round(res.tempo), km: Math.round(res.km * 100) / 100, completo: res.completo }).catch(e => { console.warn(e); toast('O treino não foi gravado no banco: ' + e.message, 6000); });
     const d = new Date();
     store.set('ultimo', { nome, km: res.km.toFixed(2).replace('.', ','), media: res.media.toFixed(1).replace('.', ','), data: d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }) });
   }

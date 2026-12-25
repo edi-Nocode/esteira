@@ -42,10 +42,10 @@ async function carregarMusc(avisar){
 }
 
 /* ---------- abas ---------- */
-function irAba(a){ store.set('aba', a); go(['musc', 'leitura', 'nutricao'].includes(a) ? a : 'home'); if(a === 'nutricao') carregarNutricao(false); }
+function irAba(a){ store.set('aba', a); go(['musc', 'leitura', 'nutricao', 'corpo'].includes(a) ? a : 'home'); if(a === 'nutricao') carregarNutricao(false); if(a === 'corpo') carregarCorpo(false); }
 function navInferior(ativa){
   const item = (id, nome, svg) => `<button role="tab" aria-selected="${ativa === id}" onclick="irAba('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg>${nome}</button>`;
-  return `<nav class="nav-inf" role="tablist" aria-label="Seções">${item('home', 'Esteira', '<path d="M3 17h18M5 17l3-9h10l2 9M8 8l1-4"/>')}${item('musc', 'Musculação', '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>')}${item('nutricao', 'Nutrição', ICO_PRATO)}${item('leitura', 'Leitura', ICO_LIVRO)}</nav>`;
+  return `<nav class="nav-inf" role="tablist" aria-label="Seções">${item('home', 'Esteira', '<path d="M3 17h18M5 17l3-9h10l2 9M8 8l1-4"/>')}${item('musc', 'Musculação', '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>')}${item('nutricao', 'Nutrição', ICO_PRATO)}${item('corpo', 'Corpo', ICO_CORPO)}${item('leitura', 'Leitura', ICO_LIVRO)}</nav>`;
 }
 
 /* ---------- tela principal ---------- */
@@ -76,7 +76,7 @@ function htmlMeusTreinos(){
   h += htmlContinuarLendo();
   h += htmlAvisoPush();
   if(!M.ficha){
-    return h + `<section class="card"><b style="font-size:17px">Escolha um programa para começar</b><p class="muted small" style="margin:0">Os programas são sugestões por objetivo (ganho de massa, emagrecimento, força…). Depois você ajusta exercícios, séries e cargas.</p><button class="btn escuro" onclick="trocarAbaM('programas')">Ver programas</button><button class="btn" onclick="novoTreinoM()">Montar do zero</button></section>`;
+    return h + `<section class="card"><b style="font-size:17px">Escolha um programa para começar</b><p class="muted small" style="margin:0">Os programas são sugestões por objetivo (ganho de massa, emagrecimento, força…). Depois você ajusta exercícios, séries e cargas.</p><button class="btn escuro" onclick="go('cmontar')">Montar pelos meus objetivos</button><button class="btn" onclick="trocarAbaM('programas')">Ver programas</button><button class="btn" onclick="novoTreinoM()">Montar do zero</button></section>`;
   }
   const obj = (M.objetivos || []).find(o => o.codigo === M.ficha.objetivo);
   h += `<section class="card" style="background:var(--ink);color:#fff"><div class="row" style="justify-content:space-between"><span class="small" style="color:#C9CCD3">Programa atual</span><button class="btn" style="background:transparent;color:#F2B84B;border:0;padding:0;min-height:32px" onclick="trocarAbaM('programas')">Trocar</button></div><b class="cond" style="font-size:26px;line-height:1">${esc(M.ficha.nome)}</b>${obj ? `<span class="small" style="color:#C9CCD3">${esc(obj.series)} séries · ${esc(obj.repeticoes)} repetições · descanso ${esc(obj.descanso)}</span>` : ''}</section>`;
@@ -84,7 +84,7 @@ function htmlMeusTreinos(){
   h += M.ficha.treinos.map(t => {
     const grupos = [...new Set(t.exercicios.map(e => exDe(e.exercicio_id).grupo))];
     const cor = grupoDe(grupos[0]);
-    const min = Math.round(t.exercicios.reduce((s, e) => s + e.series * (45 + e.descanso_s), 0) / 60);
+    const min = minutosDe(t);
     return `<article class="card m-treino">
       <div class="row" style="align-items:flex-start;gap:12px">
         <span class="m-letra" style="background:${cor[1]};color:${cor[2]}" aria-hidden="true">${esc(t.letra)}</span>
@@ -96,7 +96,7 @@ function htmlMeusTreinos(){
       <div class="row"><button class="btn" style="flex:1" onclick="abrirEdicao(${t.id})">Editar</button><button class="btn escuro" style="flex:2" onclick="comecarTreino(${t.id})">Começar treino ${esc(t.letra)}</button></div>
     </article>`;
   }).join('');
-  h += `<button class="btn" onclick="novoTreinoM()">+ Novo treino</button>`;
+  h += `<div class="row"><button class="btn" style="flex:1" onclick="go('cmontar')">Montar pelos meus objetivos</button><button class="btn" onclick="novoTreinoM()">+ Novo treino</button></div>`;
   // semana
   const seg = new Date(); seg.setHours(0, 0, 0, 0); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7));
   const semana = (M.sessoes || []).filter(s => new Date(s.iniciada_em) >= seg);
@@ -402,6 +402,7 @@ function htmlExAtual(ses, x, xe, xg, i){
     <div class="m-atual-corpo">
       <div class="m-series" style="grid-template-columns:repeat(${Math.min(x.series, 4)},minmax(0,1fr))">${bot.join('')}</div>
       <div id="mt-descanso"></div>
+      ${!n && dicaCarga(x, M.ultimas) ? `<p class="c-dica-carga">${dicaCarga(x, M.ultimas)}</p>` : ''}
       ${completo ? `<p class="small ok" style="margin:0">Exercício concluído.</p>` : `
       <div class="m-steppers">
         <div><span class="small muted">Repetições</span><div class="row"><button class="m-step" aria-label="Menos uma repetição" onclick="passo('reps',-1)">−</button><b class="cond" id="mt-reps">${ses.repsProx}</b><button class="m-step" aria-label="Mais uma repetição" onclick="passo('reps',1)">+</button></div></div>
