@@ -13,9 +13,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=27">
-<link rel="stylesheet" href="css/leitura.css?v=27">
-<link rel="stylesheet" href="css/nutricao.css?v=27">
+<link rel="stylesheet" href="css/estilo.css?v=29">
+<link rel="stylesheet" href="css/leitura.css?v=29">
+<link rel="stylesheet" href="css/nutricao.css?v=29">
+<link rel="stylesheet" href="css/corpo.css?v=29">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -182,7 +183,7 @@
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px">v27</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px">v29</span>
   </header>
   <div class="wrap">
     <section class="card" aria-label="Banco de dados">
@@ -497,14 +498,83 @@
 </section>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="js/comum.js?v=27"></script>
-<script src="js/musicas.js?v=27"></script>
-<script src="js/esteira.js?v=27"></script>
-<script src="js/spotify.js?v=27"></script>
-<script src="js/config.js?v=27"></script>
-<script src="js/musculacao.js?v=27"></script>
-<script src="js/leitura.js?v=27"></script>
-<script src="js/nutricao.js?v=27"></script>
-<script src="js/app.js?v=27"></script>
+<!-- CORPO: evolução e metas -->
+<section class="screen" id="s-corpo">
+  <header style="padding-top:20px"><h1 style="font-size:34px">Corpo</h1></header>
+  <div class="wrap" id="cp-conteudo" style="padding-bottom:104px"></div>
+  <div id="cp-nav"></div>
+</section>
+
+<!-- CORPO: uma medida -->
+<section class="screen" id="s-cmet">
+  <header><button class="ico" onclick="go('corpo')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="cm-titulo"></h1></header>
+  <div class="wrap" id="cm-conteudo"></div>
+</section>
+
+<!-- CORPO: enviar relatórios -->
+<section class="screen" id="s-cenviar">
+  <header><button class="ico" onclick="go('corpo')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Enviar relatórios</h1></header>
+  <div class="wrap">
+    <p class="muted small" style="margin:0;line-height:1.5">Escolha juntos os relatórios da consulta: folha e histórico do InBody, perímetros e ultrassom. Pode ser PDF, foto ou imagem. Exame que já está guardado não duplica.</p>
+    <label class="l-add">+ Escolher arquivos<input type="file" accept="application/pdf,.pdf,image/*" multiple hidden onchange="escolherArqsC(this)"></label>
+    <div id="ce-lista" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="status" id="ce-status" role="status"></div>
+  </div>
+  <button class="btn-main" id="ce-ir" onclick="enviarArqsC()">Escolha os arquivos</button>
+</section>
+
+<!-- CORPO: conferir a leitura -->
+<section class="screen" id="s-crev">
+  <header><button class="ico" onclick="go('corpo')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Conferir avaliação</h1></header>
+  <div class="wrap" id="cv-conteudo"></div>
+  <button class="btn-main" id="cv-ir" onclick="salvarRevC()">Salvar na evolução</button>
+</section>
+
+<!-- CORPO: composição atual -->
+<section class="screen" id="s-ccomp">
+  <header><button class="ico" onclick="go('corpo')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Composição atual</h1></header>
+  <div class="wrap" id="cc-conteudo"></div>
+  <button class="btn-main" id="cc-ir" onclick="salvarComposicao()">Salvar</button>
+</section>
+
+<!-- CORPO: objetivos -->
+<section class="screen" id="s-cobj">
+  <header><button class="ico" onclick="go('corpo')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Meus objetivos</h1></header>
+  <div class="wrap" id="co-conteudo"></div>
+  <button class="btn-main" id="co-ir" onclick="salvarObjetivos()">Salvar objetivos</button>
+</section>
+
+<!-- CORPO: distância até os objetivos -->
+<section class="screen" id="s-cdist">
+  <header><button class="ico" onclick="go('corpo')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Distância até os objetivos</h1></header>
+  <div class="wrap" id="cd-conteudo"></div>
+</section>
+
+<!-- CORPO: preferências do treino -->
+<section class="screen" id="s-cmontar">
+  <header><button class="ico" onclick="go('corpo')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Montar meu treino</h1></header>
+  <div class="wrap" id="ct-conteudo"></div>
+  <button class="btn-main" id="ct-ir" onclick="montarC()">Montar as séries</button>
+</section>
+
+<!-- CORPO: treino montado -->
+<section class="screen" id="s-cplano">
+  <header><button class="ico" onclick="go('cmontar')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>Seu treino</h1></header>
+  <div class="wrap" id="cl-conteudo"></div>
+  <button class="btn-main" id="cl-ir" onclick="usarPlano()">Usar este treino</button>
+</section>
+
+<script src="js/comum.js?v=29"></script>
+<script src="js/musicas.js?v=29"></script>
+<script src="js/esteira.js?v=29"></script>
+<script src="js/spotify.js?v=29"></script>
+<script src="js/config.js?v=29"></script>
+<script src="js/musculacao.js?v=29"></script>
+<script src="js/leitura.js?v=29"></script>
+<script src="js/nutricao.js?v=29"></script>
+<script src="js/montar.js?v=29"></script>
+<script src="js/estimar.js?v=29"></script>
+<script src="js/corpo.js?v=29"></script>
+<script src="js/app.js?v=29"></script>
 </body>
 </html>
