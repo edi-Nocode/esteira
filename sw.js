@@ -1,11 +1,11 @@
 /* Ritmo · service worker: guarda o app no aparelho para abrir sem internet.
    Ao publicar uma versão nova, troque VERSAO (e o ?v= nos arquivos do index.html). */
-const VERSAO = 'ritmo-v29';
+const VERSAO = 'ritmo-v30';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
-  'css/estilo.css?v=29', 'css/leitura.css?v=29', 'css/nutricao.css?v=29', 'css/corpo.css?v=29',
-  'js/comum.js?v=29', 'js/musicas.js?v=29', 'js/esteira.js?v=29',
-  'js/spotify.js?v=29', 'js/config.js?v=29', 'js/musculacao.js?v=29', 'js/leitura.js?v=29', 'js/nutricao.js?v=29', 'js/montar.js?v=29', 'js/estimar.js?v=29', 'js/corpo.js?v=29', 'js/app.js?v=29'
+  'css/estilo.css?v=30', 'css/leitura.css?v=30', 'css/nutricao.css?v=30', 'css/corpo.css?v=30',
+  'js/comum.js?v=30', 'js/musicas.js?v=30', 'js/esteira.js?v=30',
+  'js/spotify.js?v=30', 'js/config.js?v=30', 'js/musculacao.js?v=30', 'js/leitura.js?v=30', 'js/nutricao.js?v=30', 'js/montar.js?v=30', 'js/estimar.js?v=30', 'js/corpo.js?v=30', 'js/app.js?v=30'
 ];
 const FONTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
