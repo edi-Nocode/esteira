@@ -313,8 +313,20 @@ function primeiraLetra(col){
   while(a < b){ const m = (a + b) >> 1; if(colunaDaLetra(m, nos) >= col) b = m; else a = m + 1; }
   return a;
 }
-function repaginar(){ if(!LT) return; medir(); lrCol = lrAncora ? colunaDaLetra(lrAncora) : 0; posicionar(false); }
-addEventListener('resize', () => { if(naTela('leitor')) repaginar(); });
+const areaL = document.getElementById('lr-area');
+const deitadoL = () => getComputedStyle(document.querySelector('.deitado')).display !== 'none';
+function repaginar(){
+  if(!LT || !naTela('leitor') || !areaL.clientWidth || deitadoL()) return;      // deitado: a tela está coberta, espera voltar
+  window.scrollTo(0, 0); areaL.scrollLeft = areaL.scrollTop = 0;
+  medir(); lrCol = lrAncora ? colunaDaLetra(lrAncora) : 0; posicionar(false);
+}
+/* No iPhone o evento de giro pode chegar com a medida ainda da tela deitada, e a página voltava em branco.
+   O observador avisa quando a área do texto muda de verdade; as medidas seguintes são reforço. */
+let lrGiro = [];
+function aoGirar(){ lrGiro.forEach(clearTimeout); lrGiro = [0, 150, 500, 1000].map(ms => setTimeout(repaginar, ms)); }
+if(window.ResizeObserver) new ResizeObserver(() => repaginar()).observe(areaL);
+['resize', 'orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, aoGirar));
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') aoGirar(); });
 
 function virar(d){
   const alvo = lrCol + d;
