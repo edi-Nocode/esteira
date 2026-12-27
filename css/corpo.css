@@ -22,3 +22,6 @@
 .c-est{font-size:15px;font-weight:600;line-height:1.4}
 .c-proj{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.c-proj th,.c-proj td{padding:10px 0;text-align:right;font-size:15px;font-weight:600;border-top:1px solid var(--line2)}
 .c-proj th:first-child{text-align:left}.c-proj thead th{border-top:0;padding-top:0;font-size:13px;font-weight:500;color:var(--mut)}
+/* treino em casa */
+.m-dose{max-width:104px;text-align:right;line-height:1.1}.n-item>.m-dose{white-space:normal}
+.m-casa{border-top:1px solid var(--line2);padding:12px 0 8px}
