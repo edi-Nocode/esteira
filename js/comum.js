@@ -79,6 +79,7 @@ function go(s){
   if(s==='cobj') renderObjetivos();
   if(s==='cmontar') renderMontar();
   if(s==='cplano') renderPlano();
+  if(s==='mcasa') renderCasa();
   if(s==='cdist') renderDist();
 }
 
