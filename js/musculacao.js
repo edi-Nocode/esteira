@@ -167,10 +167,11 @@ function marcaNaFicha(letras){
   if(!letras) return '';
   return `<span class="m-incluso" role="img" aria-label="No seu treino: ${letras.map(esc).join(', ')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${letras.map(esc).join(' · ')}</span>`;
 }
+const ICO_TEM_VIDEO = '<svg class="m-tem-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" role="img" aria-label="Tem vídeo"><rect x="2" y="4.5" width="20" height="15" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>';
 function linhasEx(lista, acao){
   if(!lista.length) return '<p class="muted small">Nenhum exercício encontrado.</p>';
   const naFicha = acao === 'verExercicio' ? letrasNaFicha() : {};   // a marca só aparece na aba Exercícios
-  return lista.map(e => `<button class="lista-link" onclick="${acao}('${e.id}')"><i class="m-cor" style="background:${grupoDe(e.grupo)[1]}" aria-hidden="true"></i><span><b>${esc(e.nome)}</b><span class="small muted">${grupoDe(e.grupo)[0]} · ${EQUIP[e.equipamento] || e.equipamento}${e.video_id ? ' · vídeo' : ''}</span></span>${marcaNaFicha(naFicha[e.id])}</button>`).join('');
+  return lista.map(e => `<button class="lista-link" onclick="${acao}('${e.id}')"><i class="m-cor" style="background:${grupoDe(e.grupo)[1]}" aria-hidden="true"></i><span><b>${esc(e.nome)}</b><span class="small muted m-sub">${grupoDe(e.grupo)[0]} · ${EQUIP[e.equipamento] || e.equipamento}${e.video_id ? ICO_TEM_VIDEO : ''}</span></span>${marcaNaFicha(naFicha[e.id])}</button>`).join('');
 }
 function atualizarListaEx(modo){ document.getElementById('m-lista-ex').innerHTML = linhasEx(exerciciosFiltrados(), modo === 'ver' ? 'verExercicio' : 'escolherExercicio'); }
 function verExercicio(id){ exCtx = { id, sessao: null }; abrirExercicio(); }
