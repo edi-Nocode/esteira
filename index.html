@@ -13,10 +13,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=32">
-<link rel="stylesheet" href="css/leitura.css?v=32">
-<link rel="stylesheet" href="css/nutricao.css?v=32">
-<link rel="stylesheet" href="css/corpo.css?v=32">
+<link rel="stylesheet" href="css/estilo.css?v=34">
+<link rel="stylesheet" href="css/leitura.css?v=34">
+<link rel="stylesheet" href="css/nutricao.css?v=34">
+<link rel="stylesheet" href="css/corpo.css?v=34">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -183,7 +183,7 @@
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px">v32</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px">v34</span>
   </header>
   <div class="wrap">
     <section class="card" aria-label="Banco de dados">
@@ -571,18 +571,25 @@
   <button class="btn-main" id="cl-ir" onclick="usarPlano()">Usar este treino</button>
 </section>
 
-<script src="js/comum.js?v=32"></script>
-<script src="js/musicas.js?v=32"></script>
-<script src="js/esteira.js?v=32"></script>
-<script src="js/spotify.js?v=32"></script>
-<script src="js/config.js?v=32"></script>
-<script src="js/musculacao.js?v=32"></script>
-<script src="js/leitura.js?v=32"></script>
-<script src="js/nutricao.js?v=32"></script>
-<script src="js/montar.js?v=32"></script>
-<script src="js/estimar.js?v=32"></script>
-<script src="js/casa.js?v=32"></script>
-<script src="js/corpo.js?v=32"></script>
-<script src="js/app.js?v=32"></script>
+<!-- CELULAR DEITADO: o iPhone não deixa um app web travar a rotação, então a tela é coberta (css/estilo.css) -->
+<div class="deitado" role="alert">
+  <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>
+  <b class="cond">Vire o celular para a vertical</b>
+  <span class="muted">Você continua de onde parou.</span>
+</div>
+
+<script src="js/comum.js?v=34"></script>
+<script src="js/musicas.js?v=34"></script>
+<script src="js/esteira.js?v=34"></script>
+<script src="js/spotify.js?v=34"></script>
+<script src="js/config.js?v=34"></script>
+<script src="js/musculacao.js?v=34"></script>
+<script src="js/leitura.js?v=34"></script>
+<script src="js/nutricao.js?v=34"></script>
+<script src="js/montar.js?v=34"></script>
+<script src="js/estimar.js?v=34"></script>
+<script src="js/casa.js?v=34"></script>
+<script src="js/corpo.js?v=34"></script>
+<script src="js/app.js?v=34"></script>
 </body>
 </html>
