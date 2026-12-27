@@ -13,10 +13,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=31">
-<link rel="stylesheet" href="css/leitura.css?v=31">
-<link rel="stylesheet" href="css/nutricao.css?v=31">
-<link rel="stylesheet" href="css/corpo.css?v=31">
+<link rel="stylesheet" href="css/estilo.css?v=32">
+<link rel="stylesheet" href="css/leitura.css?v=32">
+<link rel="stylesheet" href="css/nutricao.css?v=32">
+<link rel="stylesheet" href="css/corpo.css?v=32">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -183,7 +183,7 @@
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px">v31</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px">v32</span>
   </header>
   <div class="wrap">
     <section class="card" aria-label="Banco de dados">
@@ -337,6 +337,13 @@
     <div id="m-conteudo" style="display:flex;flex-direction:column;gap:12px"></div>
   </div>
   <div id="m-nav"></div>
+</section>
+
+<!-- MUSCULAÇÃO: versão em casa de um treino -->
+<section class="screen" id="s-mcasa">
+  <header><button class="ico" onclick="go('musc')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="mca-titulo"></h1></header>
+  <div class="wrap" id="mca-conteudo"></div>
+  <button class="btn-main" id="mca-ir" onclick="comecarCasa()">Começar em casa</button>
 </section>
 
 <!-- MUSCULAÇÃO: treino em andamento -->
@@ -564,17 +571,18 @@
   <button class="btn-main" id="cl-ir" onclick="usarPlano()">Usar este treino</button>
 </section>
 
-<script src="js/comum.js?v=31"></script>
-<script src="js/musicas.js?v=31"></script>
-<script src="js/esteira.js?v=31"></script>
-<script src="js/spotify.js?v=31"></script>
-<script src="js/config.js?v=31"></script>
-<script src="js/musculacao.js?v=31"></script>
-<script src="js/leitura.js?v=31"></script>
-<script src="js/nutricao.js?v=31"></script>
-<script src="js/montar.js?v=31"></script>
-<script src="js/estimar.js?v=31"></script>
-<script src="js/corpo.js?v=31"></script>
-<script src="js/app.js?v=31"></script>
+<script src="js/comum.js?v=32"></script>
+<script src="js/musicas.js?v=32"></script>
+<script src="js/esteira.js?v=32"></script>
+<script src="js/spotify.js?v=32"></script>
+<script src="js/config.js?v=32"></script>
+<script src="js/musculacao.js?v=32"></script>
+<script src="js/leitura.js?v=32"></script>
+<script src="js/nutricao.js?v=32"></script>
+<script src="js/montar.js?v=32"></script>
+<script src="js/estimar.js?v=32"></script>
+<script src="js/casa.js?v=32"></script>
+<script src="js/corpo.js?v=32"></script>
+<script src="js/app.js?v=32"></script>
 </body>
 </html>
