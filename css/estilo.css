@@ -107,6 +107,8 @@
   .m-barras{display:flex;gap:4px;height:6px}.m-barras i{flex:1;border-radius:3px}
   .m-incluso,.lista-link .m-incluso{flex:none;display:inline-flex;flex-direction:row;align-items:center;gap:4px;font-size:12px;font-weight:700;background:var(--ok);color:#fff;padding:4px 9px 4px 7px;border-radius:10px;white-space:nowrap}
   .m-incluso svg{width:13px;height:13px;flex:none}
+  .lista-link .m-sub{flex-direction:row;align-items:center;gap:7px}
+  .m-tem-video{width:15px;height:15px;flex:none;opacity:.75}
   .m-legenda{display:flex;align-items:center;gap:8px;margin:0}
   .m-chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:10px;background:var(--bg);white-space:nowrap}
   .m-cor{width:10px;height:34px;flex:none;border-radius:3px}
