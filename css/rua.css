@@ -19,3 +19,5 @@
 #ru-confirma{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;gap:16px;padding:20px;background:rgba(22,24,29,.96)}
 #ru-confirma button{min-height:72px;border-radius:18px;font-weight:700;font-size:18px;color:#fff;background:#23262D}
 #ru-confirma .fim{background:var(--acc)}
+/* no Safari, 100vh passa por baixo da barra do navegador e cortava o botão */
+#s-rua{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
