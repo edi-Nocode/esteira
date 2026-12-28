@@ -49,3 +49,10 @@
 .ld-esc .ld-topo .ld-troca{flex:none;text-align:right}
 .ld-esc .ld-troca small b{display:inline;font-size:17px;color:#fff}
 .ld-esc .ld-troca #ld-resta{font-size:42px;line-height:1;color:#F2B84B;font-variant-numeric:tabular-nums}
+/* treino em andamento, visto das outras telas */
+#andamento{display:none;position:sticky;top:env(safe-area-inset-top);z-index:7;width:100%;max-width:520px;margin:0 auto;align-items:center;gap:12px;min-height:60px;padding:8px 20px;color:#16181D;text-align:left}
+#andamento.on{display:flex}
+#andamento>span{flex:1;min-width:0}#andamento b{display:block;font-size:16px;font-weight:700}
+#andamento small{display:block;font-size:13px}
+#andamento #an-tempo{font-size:34px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+body:has(#andamento.on) #nova.tem{display:none}
