@@ -144,6 +144,25 @@ function corpoBpm(nivelPedido, antes){
            nome: NOME_GRUPO[nivel]+' · '+cands.length+' músicas' };
 }
 
+/* O Spotify às vezes toca outra cópia da mesma gravação (outro álbum, outro país) e informa o código dessa cópia,
+   não o da playlist. Por isso a comparação não pode ser só pelo código: vale também nome + artista + duração. */
+const semEnfeite = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const nomeBase = t => semEnfeite(t).replace(/\s+-\s.*$/, '').replace(/[(\[].*?[)\]]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function mesmaFaixa(item, m){
+  if(!item || !m) return false;
+  if(item.id === m.spotify_id || (item.linked_from && item.linked_from.id === m.spotify_id)) return true;
+  const dele = (item.artists || []).map(a => semEnfeite(a.name)), nosso = semEnfeite(m.artistas);
+  if(nosso && dele.length && !dele.some(a => a && nosso.includes(a))) return false;
+  const dif = m.duracao_ms && item.duration_ms ? Math.abs(m.duracao_ms - item.duration_ms) : 0;
+  if(semEnfeite(item.name) === semEnfeite(m.nome)) return dif <= 10000;
+  return !!nomeBase(m.nome) && nomeBase(item.name) === nomeBase(m.nome) && dif <= 3000;
+}
+/* música da lista que corresponde ao que está tocando; a última pedida pelo app tem preferência */
+function acharMusica(item){
+  const ms = store.get('musicas', []) || [], pedida = ms.find(x => x.spotify_id === ultimaTocada);
+  return mesmaFaixa(item, pedida) ? pedida : ms.find(x => x.spotify_id === item.id) || ms.find(x => mesmaFaixa(item, x));
+}
+
 /* Durante o treino, a cada 4 s confere a faixa atual. Quando a fila passa para
    uma música com ponto de início marcado, pula direto para ele. */
 let embaralhoDesligado = false;
@@ -154,37 +173,52 @@ let faixa = null; // { id, fimPrevisto, restante }
 function agendarFim(m, posicaoMs){
   faixa = (m && m.duracao_ms) ? { id:m.spotify_id, fimPrevisto: Date.now() + Math.max(3000, m.duracao_ms - posicaoMs) } : null;
 }
+/* o fim previsto segue a posição real: se a música parou (ligação, por exemplo) ou foi adiantada no Spotify, a conta se corrige */
+function acertarFim(id, j){
+  if(!run || run.pausadoEm || !j.item.duration_ms || j.progress_ms == null) return;
+  const fim = Date.now() + j.item.duration_ms - j.progress_ms;
+  if(!faixa || faixa.id !== id || Math.abs(faixa.fimPrevisto - fim) > 1500) faixa = { id, fimPrevisto: fim, restante: null };
+}
 let ultimaFaixa = null, ultimaChecagem = 0, checando = false;
+let trocaVez = 0, trocaEm = 0;   // número e hora da última troca pedida: uma resposta anterior a ela não vale mais
 async function vigiarFaixa(){
   if(checando || modo() !== 'bpm' || !store.get('sp_tokens', null)) return;
   if(Date.now() - ultimaChecagem < 4000) return;
+  if(Date.now() - trocaEm < 4000) return;             // há uma troca em curso
   ultimaChecagem = Date.now(); checando = true;
+  const vez = trocaVez;
   try{
     const j = await spotify('/me/player/currently-playing');
+    if(vez !== trocaVez) return;                       // a música foi trocada enquanto a resposta vinha
+    // o app ficou parado e passou do fim previsto: só pede outra música se o Spotify parou de tocar
+    if(run && !run.pausadoEm && run.conferirFim){
+      run.conferirFim = false;
+      if(!j || (j.item && j.is_playing === false)){ tocarNivel(run.esforcoEsperado); return; }
+    }
     if(!j || !j.item) return;
-    const m = (store.get('musicas', []) || []).find(x => x.spotify_id === j.item.id);
+    const m = acharMusica(j.item), id = m ? m.spotify_id : j.item.id;
     // Correção automática: a música tocando é do grupo errado (ou nem é da lista)?
     // Acontece se o celular suspendeu o app, se o Spotify seguiu outra fila ou se alguém pulou a faixa.
     if(run && !run.pausadoEm && run.esforcoEsperado && j.is_playing !== false){
       const todas = store.get('musicas', []) || [];
       const esperado = classeProxima(run.esforcoEsperado, k => todas.some(x => nivelDe(x) === k));
       const tocando = m ? nivelDe(m) : null;
-      const carencia = Date.now() - (run.trocaEm || 0) > 6000 && Date.now() > (run.adiadoAte || 0);
+      const carencia = Date.now() - trocaEm > 6000 && !(run.adiado && faixa && faixa.id === id);   // adiado: a música anterior termina antes da troca
       if(esperado && tocando !== esperado && carencia){
         run.correcoes = (run.correcoes || 0) + 1;
         tocarNivel(run.esforcoEsperado);
         return;
       }
     }
-    if(j.item.id === ultimaFaixa){ mostrarFaixa(j, m); return; }
-    ultimaFaixa = j.item.id;
+    if(id === ultimaFaixa){ acertarFim(id, j); mostrarFaixa(j, m); return; }
+    ultimaFaixa = id;
     let pos = j.progress_ms || 0;
     const alvo = partida(m);
     if(alvo > 0 && pos < alvo - 1500){
       await spotify('/me/player/seek?position_ms='+alvo+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' });
       pos = alvo;
     }
-    if(run && !run.pausadoEm) agendarFim(m || { spotify_id:j.item.id, duracao_ms:j.item.duration_ms }, pos);
+    if(run && !run.pausadoEm) agendarFim({ spotify_id:id, duracao_ms:j.item.duration_ms || (m && m.duracao_ms) }, pos);
     mostrarFaixa(j, m);
   }catch(e){} finally{ checando = false; }
 }
@@ -195,11 +229,14 @@ async function volume(pct){
 async function tocarNivel(nivel, antes){
   const txt = document.getElementById('t-musica-txt');
   if(!store.get('sp_tokens', null)) return;
+  const vez = ++trocaVez; trocaEm = Date.now();
+  if(run) run.adiado = run.conferirFim = false;
   // só desvanece se já havia música tocando (não no primeiro play do treino)
   const fade = volumeOk && cfgBpm().fade && run && !!ultimaFaixa;
   if(fade){
     for(const f of [.7, .45, .2]){ await volume(volumeBase*f); await esperar(250); }
     if(antes != null) antes = Math.max(0, antes - 800); // compensa o tempo gasto no desvanecimento
+    if(vez !== trocaVez) return;                       // outra troca foi pedida nesse meio-tempo: vale só a última
   }
   let body, pl;
   if(modo() === 'bpm'){
@@ -222,7 +259,7 @@ async function tocarNivel(nivel, antes){
     catch(e){ if(e.status===404){ await prepararDispositivo(); await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) }); } else throw e; }
     if(modo() !== 'bpm') spotify('/me/player/shuffle?state=true'+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{});
     if(pl.musica){ agendarFim(pl.musica, pl.inicio || 0); faixa && (faixa.nivel = nivel); } else faixa = null;
-    if(run) run.trocaEm = Date.now();
+    trocaEm = Date.now(); if(run) run.conferirFim = false;
     if(fade){ (async () => { await esperar(400); for(const f of [.45, .75, 1]){ await volume(volumeBase*f); await esperar(250); } })(); }
     txt.innerHTML = `<b class="${nivel}">♪ ${esc(pl.name)}</b><span class="muted">carregando…</span>`;
     setTimeout(mostrarFaixa, 1800);
@@ -235,7 +272,7 @@ async function mostrarFaixa(j, m){
   try{
     if(!j) j = await spotify('/me/player/currently-playing');
     if(!j || !j.item) return;
-    if(m === undefined) m = (store.get('musicas', []) || []).find(x => x.spotify_id === j.item.id);
+    if(m === undefined) m = acharMusica(j.item);
     const artistas = (j.item.artists||[]).map(a=>a.name).join(', ');
     const g = m ? nivelDe(m) : null;
     const chip = (t, bg, cor) => `<span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:${bg};color:${cor}">${t}</span>`;

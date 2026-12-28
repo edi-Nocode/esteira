@@ -311,6 +311,10 @@ function ajustarPlano(campo, v){
   else if(campo === 'reps') e.reps = String(v).trim() || e.reps;
   else if(campo === 'descanso_s') e.descanso_s = Math.max(0, Math.min(600, parseInt(v) || 0));
   else e.carga_kg = v === '' ? null : Number(String(v).replace(',', '.'));
+  if(exCtx.sessao === ses.atual){                      // a próxima série já sai com o que foi alterado aqui
+    if(campo === 'carga_kg') ses.cargaProx = e.carga_kg;
+    if(campo === 'reps') ses.repsProx = alvoReps(e.reps);
+  }
   store.set('musc_sessao', ses);
   atualizarFichaDaSessao(ses);
   renderExercicio();
@@ -412,7 +416,7 @@ function htmlExAtual(ses, x, xe, xg, i){
   return `<article class="m-atual" aria-label="Exercício atual">
     <button class="m-atual-top" onclick="exCtx={id:'${x.exercicio_id}',sessao:${i}};abrirExercicio()">
       <span class="m-thumb" style="background:${xg[1]}22" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="${xg[1]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M5 9l3-1.5h8L19 9M12 7.5v6M8.5 21l1.5-7.5h4l1.5 7.5M7 10.5l-2.5 3.5M17 10.5l2.5 3.5"/></svg><i><svg width="9" height="9" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></i></span>
-      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:left"><b style="font-size:17px;line-height:1.2">${esc(xe.nome)}</b><span class="small muted">${x.series} × ${esc(x.reps)} · <b style="color:var(--txt)">${kg(x.carga_kg)}</b></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:left"><b style="font-size:17px;line-height:1.2">${esc(xe.nome)}</b><span class="small muted">${x.series} × ${esc(x.reps)} · <b id="mt-carga-ex" style="color:var(--txt)">${kg(x.carga_kg)}</b></span>
         <span class="row" style="gap:6px"><span class="m-chip" style="background:${xg[1]};color:${xg[2]}">${xg[0]}</span><span class="m-chip">${EQUIP[xe.equipamento] || ''}</span></span></span>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E636E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </button>
@@ -431,16 +435,17 @@ function htmlExAtual(ses, x, xe, xg, i){
 function passo(campo, d){
   const ses = store.get('musc_sessao', null);
   if(campo === 'reps') ses.repsProx = Math.max(0, (ses.repsProx || 0) + d);
-  else ses.cargaProx = Math.max(0, Math.round(((ses.cargaProx ?? 0) + d) * 10) / 10);
+  else ses.exs[ses.atual].carga_kg = ses.cargaProx = Math.max(0, Math.round(((ses.cargaProx ?? 0) + d) * 10) / 10);   // um valor só: série e detalhe do exercício
   store.set('musc_sessao', ses);
   document.getElementById('mt-reps').textContent = ses.repsProx;
   document.getElementById('mt-carga').textContent = ses.cargaProx == null ? '—' : fmtNum(ses.cargaProx);
+  document.getElementById('mt-carga-ex').textContent = kg(ses.exs[ses.atual].carga_kg);
 }
 function irParaEx(i){
   const ses = store.get('musc_sessao', null);
   ses.atual = i; const e = ses.exs[i];
   const ultima = e.feitas[e.feitas.length - 1];
-  ses.repsProx = ultima ? ultima.reps : alvoReps(e.reps); ses.cargaProx = ultima ? ultima.carga_kg : e.carga_kg;
+  ses.repsProx = ultima ? ultima.reps : alvoReps(e.reps); ses.cargaProx = e.carga_kg;   // concluir uma série já atualiza a carga do exercício
   store.set('musc_sessao', ses); renderSessao(); window.scrollTo(0, 0);
 }
 function concluirSerie(){
@@ -474,7 +479,7 @@ function concluirSerie(){
 function desfazerSerie(){
   const ses = store.get('musc_sessao', null); const e = ses.exs[ses.atual];
   const f = e.feitas.pop(); if(!f) return;
-  ses.repsProx = f.reps; ses.cargaProx = f.carga_kg;
+  ses.repsProx = f.reps; e.carga_kg = ses.cargaProx = f.carga_kg;
   cancelarAviso(ses); ses.descanso = null;
   store.set('musc_sessao', ses); renderSessao();
 }

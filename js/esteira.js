@@ -298,13 +298,16 @@ function atualizar(){
     const terminaLogo = faixa && faixa.fimPrevisto <= mudaEm + 15000;
     // Se a música atual acaba até 15 s depois da mudança, deixa terminar: a troca acontece no fim dela.
     if(!terminaLogo) tocarNivel(proxSeg.nivel, Math.round(resta*1000));
-    else run.adiadoAte = faixa.fimPrevisto + 1500;
+    else run.adiado = true;
   }
   {
     const antecipou = proxSeg && run.antecipado === idx+1;
     run.esforcoEsperado = antecipou ? proxSeg.nivel : s.nivel;
   }
-  if(modo()==='bpm' && faixa && Date.now() >= faixa.fimPrevisto - 700){
+  if(modo()==='bpm' && faixa && Date.now() >= faixa.fimPrevisto + 3000){
+    // o app ficou parado (tela apagada, outro app) e o Spotify já seguiu para a próxima: confere antes de mexer
+    faixa = null; run.conferirFim = true; ultimaChecagem = 0;
+  } else if(modo()==='bpm' && faixa && Date.now() >= faixa.fimPrevisto - 700){
     faixa = null;
     tocarNivel(proxSeg && run.antecipado === idx+1 ? proxSeg.nivel : s.nivel);
   }

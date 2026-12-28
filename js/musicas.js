@@ -122,6 +122,7 @@ function ajustarInicio(d){
   const ms = lerInicio();
   document.getElementById('em-inicio').value = mmssMs(Math.max(0, (isNaN(ms) ? 0 : ms) + d*1000));
 }
+let ouvindo = null;   // música que esta tela mandou tocar
 async function ouvirMusica(pos){
   const st = document.getElementById('em-status');
   const ms = pos === null ? lerInicio() : pos;
@@ -130,15 +131,21 @@ async function ouvirMusica(pos){
     await prepararDispositivo();
     if(!deviceId){ st.innerHTML = AVISO_SPOTIFY; return; }
     await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify({ uris:['spotify:track:'+musEdit.spotify_id], position_ms:ms }) });
+    ouvindo = musEdit.spotify_id;
     st.innerHTML = `<span class="ok">Tocando a partir de ${mmssMs(ms)}</span>`;
   }catch(e){ st.innerHTML = /NO_ACTIVE_DEVICE/.test(e.message) || e.status===404 ? AVISO_SPOTIFY : `<span class="err">${esc(e.message)}</span>`; }
 }
 async function marcarAtual(){
   const st = document.getElementById('em-status');
   try{
-    const j = await spotify('/me/player/currently-playing');
+    // é a que esta tela pôs para tocar, mesmo que o Spotify informe outra cópia dela, com outro código ou nome
+    const certa = j => j && j.item && (mesmaFaixa(j.item, musEdit) ||
+      ouvindo === musEdit.spotify_id && musEdit.duracao_ms && Math.abs(j.item.duration_ms - musEdit.duracao_ms) <= 1000);
+    let j = await spotify('/me/player/currently-playing');
+    // logo depois de "Ouvir", o Spotify ainda pode informar a música anterior: espera um pouco e pergunta de novo
+    for(let i = 0; i < 2 && !certa(j); i++){ await esperar(1000); j = await spotify('/me/player/currently-playing'); }
     if(!j || !j.item){ st.innerHTML = '<span class="err">Nada tocando no Spotify agora.</span>'; return; }
-    if(j.item.id !== musEdit.spotify_id){ st.innerHTML = `<span class="err">Está tocando outra música (${esc(j.item.name)}). Use "Ouvir do começo" primeiro.</span>`; return; }
+    if(!certa(j)){ st.innerHTML = `<span class="err">Está tocando outra música (${esc(j.item.name)}). Use "Ouvir do começo" primeiro.</span>`; return; }
     document.getElementById('em-inicio').value = mmssMs(j.progress_ms);
     st.innerHTML = `<span class="ok">Marcado em ${mmssMs(j.progress_ms)}. Ajuste com ±5s se precisar e salve.</span>`;
   }catch(e){ st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
