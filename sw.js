@@ -1,53 +1,97 @@
-/* Ritmo · service worker: guarda o app no aparelho para abrir sem internet.
-   Ao publicar uma versão nova, troque VERSAO (e o ?v= nos arquivos do index.html). */
-const VERSAO = 'ritmo-v34';
-const ARQUIVOS = [
-  './', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
-  'css/estilo.css?v=34', 'css/leitura.css?v=34', 'css/nutricao.css?v=34', 'css/corpo.css?v=34',
-  'js/comum.js?v=34', 'js/musicas.js?v=34', 'js/esteira.js?v=34',
-  'js/spotify.js?v=34', 'js/config.js?v=34', 'js/musculacao.js?v=34', 'js/leitura.js?v=34', 'js/nutricao.js?v=34', 'js/montar.js?v=34', 'js/estimar.js?v=34', 'js/casa.js?v=34', 'js/corpo.js?v=34', 'js/app.js?v=34'
-];
+/* Ritmo · service worker: guarda o app no aparelho. O app abre sempre pela cópia guardada;
+   a versão nova é baixada inteira em segundo plano e só entra quando todos os arquivos conferem.
+   VERSAO e ARQUIVOS são gerados por publicar.js a cada versão: não edite à mão. Mudou qualquer
+   arquivo do app, rode publicar.js de novo, senão a conferência recusa a versão. */
+const VERSAO = 'ritmo-v40';
+const ARQUIVOS = {
+  'index.html': 'fd2a24b3132ac253',
+  'manifest.webmanifest': 'ee5634dcc9f99b7c',
+  'icon-180.png': '6e459e4094654573',
+  'icon-512.png': 'b628bda8a953499f',
+  'css/corpo.css': '0e43ef13f8e6671e',
+  'css/escada.css': '78670fcbd554b3aa',
+  'css/estilo.css': '6baf1df851664481',
+  'css/leitura.css': '2fe6b4147b16f20c',
+  'css/nutricao.css': 'fae9e12fbcbb6bf8',
+  'css/planos.css': '422207baef925b52',
+  'css/rua.css': '93e14f5574954c00',
+  'js/app.js': '7ce2fdfbdb8e8431',
+  'js/casa.js': 'e01fe42ab86118da',
+  'js/comum.js': '9942183c0b872196',
+  'js/config.js': '3c42c453f6fe0a0d',
+  'js/corpo.js': 'd4ebf5adc4252e6e',
+  'js/escada.js': '0dd47f32bceadb99',
+  'js/esteira.js': '96c54c1de3d36ccd',
+  'js/estimar.js': '001afa806b02c910',
+  'js/gasto.js': 'e22406210e2ce16f',
+  'js/leitura.js': '01d2013e57f9f5e2',
+  'js/montar.js': 'f6c82d44a671f5d7',
+  'js/musculacao.js': '8c9550ea334b9d54',
+  'js/musicas.js': '201a052f4eece5ff',
+  'js/nutricao.js': 'e518f410434fef60',
+  'js/plano10k.js': '328e8506f55ae2bf',
+  'js/planos.js': '7966131b9e7aa0bf',
+  'js/rua.js': '31707263a492a746',
+  'js/spotify.js': '688492fadefeb5de',
+  'js/variacoes.js': '5aa79abfbb1c5f51'
+};
 const FONTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
+const CACHE_FONTES = 'ritmo-fontes';      // não muda com a versão: as letras não são baixadas de novo
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
-});
+const sha = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+
+/* Baixa tudo e confere. Se faltar arquivo ou vier de outra versão, não instala: o app segue na atual e tenta de novo na próxima abertura */
+async function instalar(){
+  const errados = [];
+  const baixados = await Promise.all(Object.entries(ARQUIVOS).map(async ([nome, conferir]) => {
+    const r = await fetch(nome, { cache: 'reload' });       // falha de rede: sai pelo erro, sem culpar o arquivo
+    const buf = await r.arrayBuffer();
+    if(!r.ok || await sha(buf) !== conferir) errados.push(nome);
+    return [nome, buf, r.headers.get('content-type')];
+  }));
+  if(errados.length){
+    (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach(c => c.postMessage({ incompleta: errados, versao: VERSAO }));
+    throw new Error('Versão incompleta: ' + errados.join(', '));
+  }
+  const c = await caches.open(VERSAO);
+  await Promise.all(baixados.map(([nome, buf, tipo]) => c.put(nome, new Response(buf, { headers: { 'content-type': tipo || 'application/octet-stream' } }))));
+}
+self.addEventListener('install', e => e.waitUntil(instalar()));
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('ritmo-') && k !== VERSAO).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('ritmo-') && k !== VERSAO && k !== CACHE_FONTES).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+/* A versão nova espera o app fechar (nunca troca no meio de um treino) ou o toque em "Atualizar" */
+self.addEventListener('message', e => {
+  const d = e.data || {};
+  if(d.pergunta === 'versao' && e.ports[0]) e.ports[0].postMessage(VERSAO);
+  if(d.ativar) self.skipWaiting();
+});
 
-/* Busca na rede com limite de tempo; se falhar, usa o que está guardado */
-async function redePrimeiro(req){
-  const c = await caches.open(VERSAO);
-  try{
-    const r = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('lento')), 4000))]);
-    if(r && r.ok) c.put(req, r.clone());
-    return r;
-  }catch(e){
-    const guardado = await c.match(req) || await c.match(req, { ignoreSearch: true })
-      || (req.mode === 'navigate' ? await c.match('index.html') : null);
-    if(guardado) return guardado;
-    throw e;
-  }
+async function doAparelho(req, nome){
+  const g = await (await caches.open(VERSAO)).match(nome);
+  return g || fetch(req);
 }
-/* Fontes não mudam: usa a cópia guardada e só busca se não tiver */
-async function guardadoPrimeiro(req){
-  const c = await caches.open(VERSAO + '-fontes');
+/* Letras: usa a cópia guardada e só busca se não tiver */
+async function letras(req){
+  const c = await caches.open(CACHE_FONTES);
   const g = await c.match(req);
   if(g) return g;
   const r = await fetch(req);
-  if(r && (r.ok || r.type === 'opaque')) c.put(req, r.clone());
+  if(r.ok) c.put(req, r.clone());
   return r;
 }
 
 self.addEventListener('fetch', e => {
   const req = e.request;
   if(req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if(url.origin === self.location.origin) e.respondWith(redePrimeiro(req));
-  else if(FONTES.test(req.url)) e.respondWith(guardadoPrimeiro(req));
+  const url = new URL(req.url), base = new URL('./', self.location).pathname;
+  if(url.origin === self.location.origin && url.pathname.startsWith(base)){
+    const nome = url.pathname.slice(base.length) || 'index.html';
+    if(nome in ARQUIVOS) e.respondWith(doAparelho(req, nome));
+  }
+  else if(FONTES.test(req.url)) e.respondWith(letras(req));
   // n8n, Spotify e o resto passam direto: o app trata a falta de conexão
 });
 

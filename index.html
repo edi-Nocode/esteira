@@ -12,14 +12,45 @@
 <link rel="icon" type="image/png" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="abertura/750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="abertura/828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="abertura/1320x2868.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/estilo.css?v=34">
-<link rel="stylesheet" href="css/leitura.css?v=34">
-<link rel="stylesheet" href="css/nutricao.css?v=34">
-<link rel="stylesheet" href="css/corpo.css?v=34">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+#abertura{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F3F0EA;transition:opacity .22s}
+#abertura.fim{opacity:0;pointer-events:none}
+#abertura rect{transform-origin:50% 28px;animation:abre 1s ease-in-out .7s infinite alternate}   /* só se mexe se demorar */
+#abertura rect:nth-child(2){animation-delay:.85s} #abertura rect:nth-child(3){animation-delay:1s} #abertura rect:nth-child(4){animation-delay:1.15s}
+@keyframes abre{to{transform:scaleY(.55)}}
+</style>
+<link rel="stylesheet" href="css/estilo.css?v=40">
+<link rel="stylesheet" href="css/leitura.css?v=40">
+<link rel="stylesheet" href="css/nutricao.css?v=40">
+<link rel="stylesheet" href="css/corpo.css?v=40">
+<link rel="stylesheet" href="css/rua.css?v=40">
+<link rel="stylesheet" href="css/planos.css?v=40">
+<link rel="stylesheet" href="css/escada.css?v=40">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
 </head>
 <body>
+
+<!-- ABERTURA: aparece antes de tudo e sai assim que o app está pronto (js/app.js), sem tempo mínimo -->
+<div id="abertura" aria-hidden="true">
+  <svg class="barras" width="84" height="84" viewBox="0 0 30 30"><rect x="2" y="17" width="5" height="11" rx="1.5" fill="#4A90C2"/><rect x="9" y="12" width="5" height="16" rx="1.5" fill="#2E9C8F"/><rect x="16" y="7" width="5" height="21" rx="1.5" fill="#E3A21A"/><rect x="23" y="2" width="5" height="26" rx="1.5" fill="#D63A22"/></svg>
+  <svg width="97.7" height="44" viewBox="0 -36 97.7 44"><path fill="#16181D" d="M12.9 -0.4 9.9 -12.1Q9.9 -12.3 9.7 -12.3H9.1Q8.8 -12.3 8.8 -12.1V-0.5Q8.8 -0.3 8.7 -0.2Q8.5 0 8.3 0H2.1Q1.8 0 1.7 -0.2Q1.5 -0.3 1.5 -0.5V-30.3Q1.5 -30.5 1.7 -30.6Q1.8 -30.8 2.1 -30.8H11.5Q14.1 -30.8 16.1 -29.6Q18 -28.4 19.1 -26.2Q20.2 -24 20.2 -21.3Q20.2 -18.8 19.3 -16.8Q18.4 -14.9 16.8 -13.7Q16.7 -13.6 16.6 -13.6Q16.6 -13.5 16.6 -13.4L20.4 -0.6L20.5 -0.4Q20.5 0 20 0H13.6Q13.1 0 12.9 -0.4ZM8.8 -24.3V-18.1Q8.8 -17.9 9.1 -17.9H10.3Q11.5 -17.9 12.2 -18.7Q12.9 -19.6 12.9 -21.2Q12.9 -22.8 12.2 -23.7Q11.5 -24.6 10.3 -24.6H9.1Q8.8 -24.6 8.8 -24.3ZM22.9 -28.6Q22.9 -30.3 24 -31.4Q25 -32.4 26.7 -32.4Q28.4 -32.4 29.5 -31.4Q30.5 -30.3 30.5 -28.6Q30.5 -27 29.5 -25.9Q28.4 -24.8 26.7 -24.8Q25.1 -24.8 24 -25.8Q22.9 -26.9 22.9 -28.6ZM23.1 -0.5V-22.2Q23.1 -22.4 23.3 -22.6Q23.4 -22.7 23.7 -22.7H29.9Q30.1 -22.7 30.3 -22.6Q30.4 -22.4 30.4 -22.2V-0.5Q30.4 -0.3 30.3 -0.2Q30.1 0 29.9 0H23.7Q23.4 0 23.3 -0.2Q23.1 -0.3 23.1 -0.5ZM44.3 -17.7H42.1Q41.9 -17.7 41.9 -17.5V-8.1Q41.9 -7 42.3 -6.6Q42.7 -6.2 43.6 -6.3H43.8Q44 -6.3 44.1 -6.1Q44.3 -6 44.3 -5.8V-0.5Q44.3 -0.3 44.1 -0.2Q44 0 43.8 0H41.8Q38.4 0 36.6 -1.1Q34.9 -2.1 34.9 -5.1V-17.5Q34.9 -17.7 34.7 -17.7H33.3Q33 -17.7 32.9 -17.8Q32.7 -18 32.7 -18.2V-22.2Q32.7 -22.4 32.9 -22.6Q33 -22.7 33.3 -22.7H34.7Q34.9 -22.7 34.9 -23V-27.9Q34.9 -28.1 35 -28.2Q35.2 -28.4 35.4 -28.4H41.4Q41.6 -28.4 41.7 -28.2Q41.9 -28.1 41.9 -27.9V-23Q41.9 -22.7 42.1 -22.7H44.3Q44.6 -22.7 44.7 -22.6Q44.9 -22.4 44.9 -22.2V-18.2Q44.9 -18 44.7 -17.8Q44.6 -17.7 44.3 -17.7ZM75.2 -15.3V-0.5Q75.2 -0.3 75.1 -0.2Q74.9 0 74.7 0H68.5Q68.2 0 68.1 -0.2Q67.9 -0.3 67.9 -0.5V-14.8Q67.9 -15.8 67.6 -16.3Q67.2 -16.9 66.5 -16.9Q65.8 -16.9 65.4 -16.3Q65 -15.8 65 -14.8V-0.5Q65 -0.3 64.9 -0.2Q64.7 0 64.5 0H58.2Q58 0 57.9 -0.2Q57.7 -0.3 57.7 -0.5V-14.8Q57.7 -15.8 57.3 -16.3Q57 -16.9 56.3 -16.9Q55.6 -16.9 55.2 -16.3Q54.8 -15.8 54.8 -14.8V-0.5Q54.8 -0.3 54.7 -0.2Q54.5 0 54.3 0H48Q47.8 0 47.7 -0.2Q47.5 -0.3 47.5 -0.5V-22.2Q47.5 -22.4 47.7 -22.6Q47.8 -22.7 48 -22.7H54.3Q54.5 -22.7 54.7 -22.6Q54.8 -22.4 54.8 -22.2V-21.8Q54.8 -21.6 54.9 -21.6Q55 -21.6 55.1 -21.6Q56.6 -23.1 58.9 -23.1Q62.4 -23.1 63.9 -20.5L64 -20.5Q64.1 -20.5 64.3 -20.7Q65.9 -23.1 69.1 -23.1Q72.2 -23.1 73.7 -21.1Q75.2 -19.1 75.2 -15.3ZM78.1 -7.3V-15.5Q78.1 -18.9 80.5 -21Q82.8 -23.1 87 -23.1Q91.2 -23.1 93.5 -21Q95.9 -19 95.9 -15.5V-7.3Q95.9 -3.7 93.6 -1.7Q91.2 0.4 87 0.4Q82.8 0.4 80.5 -1.7Q78.1 -3.7 78.1 -7.3ZM88.6 -7.9V-14.9Q88.6 -15.8 88.2 -16.3Q87.7 -16.9 87 -16.9Q86.3 -16.9 85.9 -16.3Q85.4 -15.8 85.4 -14.9V-7.9Q85.4 -7 85.9 -6.5Q86.3 -5.9 87 -5.9Q87.7 -5.9 88.2 -6.5Q88.6 -7 88.6 -7.9Z"/></svg>
+</div>
+<script>
+function fecharAbertura(){ var a = document.getElementById('abertura'); if(a){ a.className = 'fim'; setTimeout(function(){ a.remove(); }, 300); } }
+setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não prende a tela
+</script>
 
 <!-- INÍCIO: duração + nível -->
 <section class="screen on" id="s-home">
@@ -32,6 +63,8 @@
     <button class="ico" onclick="go('config')" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
   </header>
   <div class="wrap" style="gap:20px">
+    <section id="h-plano" aria-label="Planos personalizados"></section>
+    <section id="h-escada" aria-label="Escada"></section>
     <div>
       <p class="muted" style="margin:0;font-size:14px">HIT na esteira</p>
       <div class="cond" style="font-weight:700;font-size:40px;line-height:1.05;margin-top:2px">Monte o treino de hoje</div>
@@ -43,9 +76,12 @@
     <section aria-labelledby="h-niv" style="display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2 id="h-niv">Nível</h2><span class="muted" style="font-size:12px" id="h-cat"></span></div>
       <div id="h-niveis" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div id="h-meus" class="v-meus"></div>
     </section>
+    <div id="h-teste"></div>
     <div id="h-ler"></div>
     <div id="h-ultimo"></div>
+    <button class="lista-link" id="h-rua" onclick="go('rua')"><span><b>Corrida na rua</b><small class="muted">Teste do GPS: pace e distância</small></span><span aria-hidden="true" style="flex:none">›</span></button>
     <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="carregarCatalogo(true)">↻ Atualizar do banco</button><span class="small" id="h-status"></span></div>
     <p class="small muted" data-fila style="display:none;margin:0"></p>
     <p class="muted small" id="spot-resumo" style="margin:0"></p>
@@ -54,12 +90,74 @@
 </section>
 
 
+<!-- CORRIDA NA RUA (teste do GPS) -->
+<section class="screen" id="s-rua">
+  <header>
+    <button class="ico" onclick="voltarRua()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="ru-titulo">Corrida na rua</h1>
+  </header>
+  <div class="wrap" id="ru-corpo"></div>
+  <div id="ru-pe"></div>
+  <div id="ru-corrida" oncontextmenu="return false">
+    <div><div class="rot">Pace agora (min/km)</div><div class="num" id="ru-pace">--:--</div></div>
+    <div id="ru-alvo"></div>
+    <div class="ru-par">
+      <div><div class="rot">Distância (km)</div><div class="num" id="ru-km">0,00</div></div>
+      <div><div class="rot">Tempo</div><div class="num" id="ru-tempo">00:00</div></div>
+      <div><div class="rot">Pace médio</div><div class="num" id="ru-medio">--:--</div></div>
+    </div>
+    <div class="rot" id="ru-sinal" role="status"></div>
+    <button id="ru-segurar" onpointerdown="segurarRua(true)" onpointerup="segurarRua(false)" onpointercancel="segurarRua(false)" onpointerleave="segurarRua(false)"><span>Segure para terminar</span></button>
+    <div id="ru-confirma" role="dialog" aria-label="Terminar a corrida?">
+      <button onclick="document.getElementById('ru-confirma').style.display='none'">Continuar correndo</button>
+      <button class="fim" onclick="terminarRua()">Terminar</button>
+    </div>
+  </div>
+</section>
+
+<!-- ESCADA: preparação (o treino roda na tela TREINO) -->
+<section class="screen" id="s-escada">
+  <header>
+    <button class="ico" onclick="irAba('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Escada</h1>
+  </header>
+  <div class="wrap" id="es-corpo"></div>
+  <button class="btn-main" onclick="comecarEscada()">Começar treino <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button>
+</section>
+
+<!-- PLANO PERSONALIZADO -->
+<section class="screen" id="s-plano">
+  <header>
+    <button class="ico" onclick="irAba('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="pn-titulo" style="font-size:26px"></h1>
+    <button class="ico" onclick="go('planos')" aria-label="Todos os planos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+  </header>
+  <div class="wrap" id="pn-corpo"></div>
+</section>
+
+<!-- TODOS OS PLANOS -->
+<section class="screen" id="s-planos">
+  <header>
+    <button class="ico" onclick="go('plano')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Planos</h1>
+  </header>
+  <div class="wrap">
+    <div id="pn-planos" style="display:flex;flex-direction:column;gap:10px"></div>
+    <section class="card"><b style="font-size:16px">Adicionar plano</b>
+      <label class="small muted" for="pn-texto">Cole o JSON do plano, no mesmo formato do plano de 10 km</label>
+      <textarea id="pn-texto" rows="7" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace"></textarea>
+      <div class="status" id="pn-status" role="status"></div>
+      <div class="row"><button class="btn escuro" style="flex:1" onclick="adicionarPlano()">Adicionar</button><button class="btn" onclick="document.getElementById('pn-arq').click()">Abrir arquivo</button></div>
+      <input type="file" id="pn-arq" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="lerArquivoPlano(this)"></section>
+  </div>
+</section>
+
 <!-- RESUMO -->
 <section class="screen" id="s-resumo">
   <header>
-    <button class="ico" onclick="go('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="ico" onclick="String(atual).startsWith('plano:')?go('plano'):go('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div style="flex:1;min-width:0"><p class="muted" style="margin:0;font-size:13px" id="r-sub"></p><h1 id="r-titulo"></h1></div>
-    <button class="ico" onclick="abrirEditor()" aria-label="Editar etapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
+    <button class="ico" id="r-lapis" onclick="abrirEditor()" aria-label="Editar etapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
   </header>
   <div class="wrap">
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px" id="r-stats"></div>
@@ -69,6 +167,7 @@
       <div id="r-eixo" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px"></div>
       <div id="r-legenda" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px"></div>
     </section>
+    <div id="r-teste"></div>
     <section style="display:flex;flex-direction:column;gap:8px"><h2>Etapas</h2><ol class="et-lista" id="r-tabela"></ol></section>
     <p class="small" id="r-aviso" style="margin:0"></p>
     <p class="muted small" id="r-prev" style="margin:0;display:flex;gap:8px;align-items:center"></p>
@@ -91,6 +190,7 @@
       <div style="background:#23262D;border-radius:14px;padding:12px"><div id="rs-media" class="cond" style="font-weight:700;font-size:28px;line-height:1">0,0</div><div style="font-size:12px;color:#C9CCD3;margin-top:4px">média km/h</div></div>
       <div style="background:#23262D;border-radius:14px;padding:12px"><div id="rs-max" class="cond" style="font-weight:700;font-size:28px;line-height:1">0</div><div style="font-size:12px;color:#C9CCD3;margin-top:4px">máxima km/h</div></div>
     </div>
+    <div id="rs-salvar"></div>
     <section style="background:#23262D;border-radius:18px;padding:16px">
       <div style="font-size:15px;font-weight:600;margin-bottom:12px">Tempo em cada esforço</div>
       <div id="rs-barra" style="display:flex;height:18px;border-radius:9px;overflow:hidden;gap:2px"></div>
@@ -99,8 +199,10 @@
     <section><div style="display:flex;justify-content:space-between;font-size:13px;color:#C9CCD3;margin-bottom:8px"><span>Perfil cumprido</span><span id="rs-etapas"></span></div>
       <div class="perfil" id="rs-perfil" style="height:56px;gap:2px"></div></section>
     <p style="margin:0;font-size:12px;color:#C9CCD3">Calculado pela velocidade de cada etapa, sem contar pausas.</p>
-    <button onclick="fecharResumo()" style="margin-top:auto;min-height:56px;border-radius:18px;background:#F2B84B;color:#16181D;font-weight:700;font-size:17px">Concluir</button>
+    <button id="rs-fim" onclick="fecharResumo()" style="margin-top:auto;min-height:56px;border-radius:18px;background:#F2B84B;color:#16181D;font-weight:700;font-size:17px">Concluir</button>
   </div>
+  <!-- fim da escada -->
+  <div id="e-resumo"></div>
   <!-- contagem inicial -->
   <div id="t-contagem" onclick="pularContagem()" style="display:none;position:absolute;inset:0;z-index:5;background:#16181D;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px">
     <div style="font-size:20px;font-weight:600;color:#C9CCD3">Prepare-se</div>
@@ -116,10 +218,11 @@
       <span id="t-titulo" style="font-size:14px;font-weight:600;text-align:center;flex:1"></span>
       <button id="som-btn" onclick="toggleSom()" aria-label="Sons ligados" style="width:44px;height:44px;border-radius:22px;background:rgba(22,24,29,.14);display:grid;place-items:center"></button>
     </div>
-    <span id="t-pill" style="align-self:flex-start;margin-top:14px;font-size:13px;font-weight:700;background:var(--ink);color:#fff;padding:6px 12px;border-radius:20px"></span>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:14px"><span style="flex:1;min-width:0"><span id="t-pill" style="display:inline-block;font-size:13px;font-weight:700;background:var(--ink);color:#fff;padding:6px 12px;border-radius:20px"></span></span>
+      <button id="t-menos" onclick="ajustarVel(-0.5)" aria-label="Diminuir meio km/h nesta etapa" style="width:52px;height:52px;flex:none;border-radius:26px;background:rgba(22,24,29,.14);font-size:28px;font-weight:700;line-height:1">−</button><button id="t-mais" onclick="ajustarVel(.5)" aria-label="Aumentar meio km/h nesta etapa" style="width:52px;height:52px;flex:none;border-radius:26px;background:rgba(22,24,29,.14);font-size:28px;font-weight:700;line-height:1">+</button></div>
     <div style="display:flex;align-items:flex-end;gap:10px;margin-top:2px">
       <span id="t-vel" class="cond" style="font-weight:800;font-size:150px;line-height:.85;letter-spacing:-2px"></span>
-      <span class="cond" style="font-weight:700;font-size:32px;padding-bottom:10px">km/h</span>
+      <span style="padding-bottom:10px"><span id="t-previsto" style="display:block;font-size:13px;font-weight:600"></span><span id="t-inc"></span><span class="cond" id="t-unid" style="font-weight:700;font-size:32px">km/h</span></span>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px">
       <span id="t-hint" style="font-size:14px;font-weight:600">Restam nesta etapa</span>
@@ -143,7 +246,7 @@
     </div>
     <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:auto;padding:8px 0 24px"><span></span>
       <button id="t-pausa" onclick="togglePausa()" aria-label="Pausar treino" style="width:76px;height:76px;border-radius:38px;background:var(--ink);display:grid;place-items:center"></button>
-      <button class="ico" onclick="lerAgora()" aria-label="Ler durante a corrida" style="justify-self:center;width:56px;height:56px;border-radius:28px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2zM12 6.5v14"/></svg></button>
+      <button class="ico" onclick="lerAgora()" aria-label="Ler durante o treino" style="justify-self:center;width:56px;height:56px;border-radius:28px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2zM12 6.5v14"/></svg></button>
     </div>
   </div>
 </section>
@@ -166,6 +269,25 @@
   <button class="btn-main" onclick="salvarEditor()">Salvar no banco</button>
 </section>
 
+<!-- AJUSTE PARA TESTAR (só a corrida de hoje) -->
+<section class="screen" id="s-teste">
+  <header>
+    <button class="ico" onclick="go('resumo')" aria-label="Cancelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h1>Testar velocidades</h1>
+  </header>
+  <div class="wrap">
+    <p class="muted small" style="margin:0">Vale só para a corrida de hoje. No fim, você decide se salva com outro nome.</p>
+    <section class="card" style="gap:4px"><b style="font-size:15px">Por esforço (km/h)</b><div id="v-esf"></div></section>
+    <section class="card" style="gap:8px"><b style="font-size:15px">Etapa por etapa</b>
+      <div class="seg2 muted small"><span>Min</span><span>Esforço</span><span style="text-align:center">km/h</span><span></span></div>
+      <div id="v-segs" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="row" style="margin-top:4px;flex-wrap:wrap"><button class="btn" onclick="addTeste()">+ Etapa</button><span class="small" id="v-total"></span></div>
+    </section>
+    <div class="status" id="v-status"></div>
+  </div>
+  <button class="btn-main" onclick="usarTeste()">Usar neste treino</button>
+</section>
+
 <!-- PARÂMETROS NÍVEL × ESFORÇO -->
 <section class="screen" id="s-params">
   <header>
@@ -183,9 +305,10 @@
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px">v34</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px" id="c-versao">v40</span>
   </header>
   <div class="wrap">
+    <p class="small err" id="c-incompleta" style="display:none;margin:0"></p>
     <section class="card" aria-label="Banco de dados">
       <div class="card-h"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><b>Banco de dados</b><span class="estado" id="c-est-banco">Sem chave</span></div>
       <label class="lbl" for="c-chave">Chave de acesso</label>
@@ -505,6 +628,7 @@
 </section>
 
 <div class="toast" id="toast" role="status"></div>
+<div id="nova" role="status"><span>Versão nova do Ritmo pronta</span><button onclick="usarVersaoNova()">Atualizar</button><button onclick="document.getElementById('nova').className=''" aria-label="Agora não">✕</button></div>
 <!-- CORPO: evolução e metas -->
 <section class="screen" id="s-corpo">
   <header style="padding-top:20px"><h1 style="font-size:34px">Corpo</h1></header>
@@ -578,18 +702,24 @@
   <span class="muted">Você continua de onde parou.</span>
 </div>
 
-<script src="js/comum.js?v=34"></script>
-<script src="js/musicas.js?v=34"></script>
-<script src="js/esteira.js?v=34"></script>
-<script src="js/spotify.js?v=34"></script>
-<script src="js/config.js?v=34"></script>
-<script src="js/musculacao.js?v=34"></script>
-<script src="js/leitura.js?v=34"></script>
-<script src="js/nutricao.js?v=34"></script>
-<script src="js/montar.js?v=34"></script>
-<script src="js/estimar.js?v=34"></script>
-<script src="js/casa.js?v=34"></script>
-<script src="js/corpo.js?v=34"></script>
-<script src="js/app.js?v=34"></script>
+<script src="js/comum.js?v=40"></script>
+<script src="js/musicas.js?v=40"></script>
+<script src="js/esteira.js?v=40"></script>
+<script src="js/variacoes.js?v=40"></script>
+<script src="js/spotify.js?v=40"></script>
+<script src="js/config.js?v=40"></script>
+<script src="js/musculacao.js?v=40"></script>
+<script src="js/leitura.js?v=40"></script>
+<script src="js/nutricao.js?v=40"></script>
+<script src="js/montar.js?v=40"></script>
+<script src="js/estimar.js?v=40"></script>
+<script src="js/casa.js?v=40"></script>
+<script src="js/gasto.js?v=40"></script>
+<script src="js/corpo.js?v=40"></script>
+<script src="js/rua.js?v=40"></script>
+<script src="js/escada.js?v=40"></script>
+<script src="js/plano10k.js?v=40"></script>
+<script src="js/planos.js?v=40"></script>
+<script src="js/app.js?v=40"></script>
 </body>
 </html>
