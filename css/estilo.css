@@ -156,3 +156,17 @@
   .deitado{display:none;position:fixed;inset:0;z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:var(--bg);color:var(--txt);text-align:center;touch-action:none}
   .deitado b{font-size:30px;line-height:1.1}
   @media (orientation:landscape) and (pointer:coarse) and (min-width:540px) and (max-height:500px){.deitado{display:flex}}
+
+  /* ---------- testes de velocidade na esteira ---------- */
+  .v-meus{display:flex;flex-direction:column;gap:10px}.v-meus:empty,#h-teste:empty,#r-teste:empty,#rs-salvar:empty{display:none}
+  .v-esf{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid var(--line2)}.v-esf:first-child{border-top:0}
+  .v-esf .cor{width:8px;height:26px;border-radius:3px;flex:none}
+  .v-esf .n{flex:1;min-width:0;font-size:14px;font-weight:600}.v-esf small{display:block;font-weight:400;color:var(--mut)}
+  .v-esf b{min-width:52px;text-align:center;font-size:24px;white-space:nowrap}
+  .v-esf .m-step{background:var(--bg);flex:none}
+  .seg2 .kmh{text-align:center;padding:9px 2px;font-weight:600}
+
+  /* aviso de versão nova: só nas telas com o menu de baixo */
+  #nova{display:none;position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 24px);padding:4px 4px 4px 16px;border-radius:16px;background:var(--ink);color:#fff;font-size:14px}
+  body:has(.screen.on .nav-inf) #nova.tem{display:flex}
+  #nova button{min-height:44px;min-width:44px;padding:0 10px;font-weight:700}
