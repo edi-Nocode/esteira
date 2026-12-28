@@ -1,0 +1,21 @@
+/* Ritmo · Corrida na rua */
+.ru-linha{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0}
+.ru-linha b{font-weight:600;text-align:right}
+.ru-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ru-tres div{display:flex;flex-direction:column;gap:2px}
+.ru-tres b{font-family:var(--cond);font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.ru-tres span{font-size:12px;color:var(--mut)}
+#ru-corrida{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;justify-content:space-between;gap:16px;background:#16181D;color:#fff;
+  padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ru-corrida .rot{font-size:14px;color:#C9CCD3}
+#ru-corrida .num{font-family:var(--cond);font-weight:800;line-height:.9;font-variant-numeric:tabular-nums}
+#ru-pace{font-size:min(38vw,150px);color:#F2B84B}
+.ru-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+.ru-par .num{font-size:56px}
+#ru-segurar{position:relative;overflow:hidden;min-height:64px;border-radius:18px;background:#23262D;font-weight:700;font-size:17px;color:#fff;touch-action:none}
+#ru-segurar::before{content:"";position:absolute;inset:0;background:var(--acc);transform:scaleX(0);transform-origin:left}
+#ru-segurar.on::before{transform:scaleX(1);transition:transform 1.5s linear}
+#ru-segurar span{position:relative}
+#ru-confirma{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;gap:16px;padding:20px;background:rgba(22,24,29,.96)}
+#ru-confirma button{min-height:72px;border-radius:18px;font-weight:700;font-size:18px;color:#fff;background:#23262D}
+#ru-confirma .fim{background:var(--acc)}

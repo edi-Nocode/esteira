@@ -1,0 +1,35 @@
+/* Ritmo · Planos personalizados */
+.pn-barra{display:block;height:6px;border-radius:3px;background:rgba(127,122,112,.28);overflow:hidden}
+.pn-barra i{display:block;height:100%;border-radius:3px;background:#2E9C8F}
+#h-plano{display:flex;flex-direction:column;gap:10px}
+.pn-ini{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:var(--card);width:100%;text-align:left}
+.pn-ini .pn-barra{margin-top:6px}
+.pn-prox{display:flex;flex-direction:column;gap:6px;padding:18px 16px 16px;border-radius:18px;background:var(--ink);color:#fff}
+.pn-prox .small{color:#C9CCD3}.pn-prox b{font-size:30px;line-height:1.05;font-weight:700}
+.pn-prox button{margin-top:8px;min-height:52px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
+.pn-fase{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.pn-fase h2{font-size:16px;color:var(--txt)}.pn-fase p{margin:-4px 0 2px}
+.pn-sem{background:var(--card);border-radius:16px;overflow:hidden}
+.pn-sem summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 16px;font-size:15px;color:var(--txt);list-style:none}
+.pn-sem summary::-webkit-details-marker{display:none}
+.pn-sem summary>span:first-child{display:flex;align-items:center;gap:8px}
+.pn-lista{border-top:1px solid var(--line2);padding:6px}
+.pn-lista .nv-item{padding:10px;gap:12px}
+.pn-lista .nv-badge{width:36px;height:36px}
+.pn-spark{width:56px;gap:1px}.pn-spark i{min-width:1px}
+#pn-corpo>*,.pn-sem{flex:none}
+/* inclinação na tela da esteira */
+#t-inc{display:block;font-size:15px;font-weight:700}#t-inc:empty{display:none}
+/* alvo na tela da rua */
+#ru-alvo{display:none;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:#23262D;font-size:14px;color:#C9CCD3}
+#ru-alvo.on{display:flex}
+#ru-alvo div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#ru-alvo b{font-family:var(--cond);font-size:26px;line-height:1;color:#fff}
+#ru-alvo .chip-esf{color:var(--ink);font-size:14px}
+.ru-blocos{list-style:none;margin:0;padding:0}
+.ru-blocos li{padding:12px 0;border-top:1px solid var(--line2);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:14px}
+.ru-blocos li:first-child{border-top:0;padding-top:4px}
+.ru-blocos .cond{font-weight:700;font-size:20px;text-align:right;white-space:nowrap}
+.ru-blocos small{color:var(--mut);font-size:13px}.ru-blocos small:nth-of-type(2){text-align:right}
+#ru-alvo div>:last-child{flex:none;white-space:nowrap}
+@media (max-width:350px){#ru-alvo b{font-size:22px}}
