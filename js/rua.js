@@ -56,15 +56,28 @@ function paceAgora(m, agora){    // segundos por km
 function rotuloErroGps(cod){
   return { 1: 'Localização negada', 2: 'O iPhone não conseguiu achar a posição', 3: 'O GPS demorou a responder' }[cod] || 'Este aparelho não oferece localização ao app';
 }
+/* O Safari responde "negada" tanto por bloqueio guardado quanto por "Não Permitir" na hora. O tempo até a resposta e o texto dele ajudam a separar. */
+function htmlNegadoRua(){
+  if(RU.erro === 9) return `<section class="card"><b>${rotuloErroGps(9)}</b><span class="small">Abra o Ritmo pelo Safari ou pelo ícone da Tela de Início.</span></section>`;
+  const site = esc(location.hostname);
+  return `<section class="card"><b>${RU.espera < 1 ? 'O iPhone recusou sem perguntar' : 'Localização negada'}</b>
+      <span class="small">${RU.espera < 1 ? 'Deve haver um bloqueio guardado nos Ajustes. Confira estes três lugares:' : 'Se apareceu a pergunta, toque em "Tentar de novo" e escolha "Permitir". Se ela não apareceu, confira estes três lugares:'}</span>
+      <ol class="small" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px">
+        <li><b>Safari:</b> Ajustes › Apps › Safari › Localização. Se ${site} aparecer na lista, ponha em "Permitir". Deixe "Outros Sites" em "Perguntar" ou "Permitir".</li>
+        <li><b>Sistema:</b> Ajustes › Privacidade e Segurança › Serviços de Localização ligado, com "Sites do Safari" em "Durante o Uso".</li>
+        <li><b>Tempo de Uso:</b> se estiver ligado, veja em Conteúdo e Privacidade se os Serviços de Localização estão permitidos.</li></ol>
+      <span class="small">Depois feche o Ritmo por completo e abra de novo.</span>
+      <span class="small muted">Resposta do iPhone em ${RU.espera.toFixed(1).replace('.', ',')} s: ${esc(RU.motivo || 'sem texto')}</span></section>`;
+}
 function procurarSinal(){
   pararGps();
-  RU = { fase: 'sinal', erro: 0, fix: null, watch: null };
+  RU = { fase: 'sinal', erro: 0, fix: null, watch: null, pedido: Date.now() };
   if(!('geolocation' in navigator)){ RU.erro = 9; renderRua(); return; }
   const meu = RU;
   (telaAcesa() ? Promise.resolve() : pedirWakeLock()).then(() => { if(RU === meu) renderRua(); else if(!RU) soltarTela(); });
   RU.watch = navigator.geolocation.watchPosition(pos => { if(RU === meu) aoReceberGps(pos); }, e => {
     if(RU !== meu) return;
-    RU.erro = e.code;
+    RU.erro = e.code; RU.motivo = e.message || ''; RU.espera = (Date.now() - RU.pedido) / 1000;
     if(e.code === 1){ navigator.geolocation.clearWatch(RU.watch); RU.watch = null; }
     renderRua();
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
@@ -205,9 +218,7 @@ function renderRua(){
   }
   if(RU.fase === 'sinal'){
     const f = RU.fix, bom = !!f && f.prec <= RUA_PRECISAO, negado = RU.erro === 1 || RU.erro === 9;
-    const ajuda = negado ? `<section class="card"><b>${rotuloErroGps(RU.erro)}</b>
-          <span class="small">No iPhone, abra Ajustes › Privacidade e Segurança › Serviços de Localização. Confira se está ligado e se "Sites do Safari" está em "Durante o Uso". Depois feche o Ritmo por completo, abra de novo e tente outra vez.</span>
-          <span class="small">Se continuar negado, abra o endereço do Ritmo no Safari e faça o mesmo teste. Assim descobrimos se o problema é só no app instalado.</span></section>`
+    const ajuda = negado ? htmlNegadoRua()
       : f && f.prec > 500 ? '<section class="card"><b>Localização aproximada</b><span class="small">A posição está muito imprecisa. Em Ajustes › Privacidade e Segurança › Serviços de Localização › Sites do Safari, ligue "Localização Precisa".</span></section>'
       : RU.erro && !f ? `<section class="card"><b>${rotuloErroGps(RU.erro)}</b><span class="small">Vá para um lugar aberto, longe de prédios. O Ritmo continua tentando.</span></section>` : '';
     el.innerHTML = `<section class="card">
