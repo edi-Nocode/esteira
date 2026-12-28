@@ -24,6 +24,45 @@ else if(['musc', 'leitura', 'nutricao', 'corpo'].includes(store.get('aba', 'home
 /* ---------- modo offline ---------- */
 contarFila();
 enviarFila();
-if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
-  navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker não registrado:', e));
+enviarCorridas();
+enviarVars(); carregarCorpo(false);   // treinos da esteira salvos com outro nome
+
+/* ---------- versão do app ----------
+   O app abre pela cópia do aparelho. A versão nova baixa em segundo plano e entra na próxima vez que o app for fechado e aberto,
+   ou no toque em "Atualizar" (o aviso só aparece nas telas com o menu de baixo, nunca durante um treino). */
+const VERSAO_APP = 'ritmo-v40';
+let swReg = null, trocando = false, conferidoEm = Date.now();
+function versaoDe(sw){ return new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data); sw.postMessage({ pergunta: 'versao' }, [c.port2]); setTimeout(() => ok(null), 3000); }); }
+async function versaoEsperando(){
+  const sw = swReg && swReg.waiting; if(!sw || !swReg.active) return;
+  document.getElementById('c-incompleta').style.display = 'none';
+  const v = await versaoDe(sw);
+  if(v === VERSAO_APP) sw.postMessage({ ativar: true });        // a tela já é a versão nova: só troca a cópia guardada
+  else if(v) document.getElementById('nova').className = 'tem';
 }
+function usarVersaoNova(){
+  document.getElementById('nova').className = '';
+  if(!swReg || !swReg.waiting) return;
+  trocando = true; swReg.waiting.postMessage({ ativar: true });
+}
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  const sw = navigator.serviceWorker;
+  sw.addEventListener('controllerchange', () => { if(trocando){ trocando = false; location.reload(); } });
+  sw.addEventListener('message', e => {
+    if(!e.data || !e.data.incompleta) return;
+    const el = document.getElementById('c-incompleta');
+    el.textContent = `A versão nova (${String(e.data.versao).replace('ritmo-', '')}) está incompleta no GitHub, e o app continua na atual. Envie de novo: ${e.data.incompleta.join(', ')}.`;
+    el.style.display = 'block';
+  });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    swReg = reg; versaoEsperando();
+    reg.addEventListener('updatefound', () => { const n = reg.installing; n.addEventListener('statechange', () => { if(n.state === 'installed') versaoEsperando(); }); });
+    if(reg.active) reg.update().catch(() => {});       // procura versão nova sem segurar a abertura
+  }).catch(e => console.warn('Service worker não registrado:', e));
+  // o iPhone costuma manter o app aberto por dias: procura versão nova ao voltar para ele, no máximo uma vez por hora
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState !== 'visible' || !swReg || Date.now() - conferidoEm < 3600000) return;
+    conferidoEm = Date.now(); swReg.update().catch(() => {});
+  });
+}
+fecharAbertura();

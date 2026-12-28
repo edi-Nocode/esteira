@@ -22,7 +22,10 @@ function reta(ps, dpMin = 0){
   return { b, erro: Math.max(dp, dpMin) / Math.sqrt(sxx), noDia: x => my + b * (x - mx) };
 }
 /* gasto extra da esteira, sem o repouso: 0,5 kcal/kg/km andando (até 6 km/h) e 1,0 correndo (desde 8); no meio, proporcional */
+/* escada: 9,3 MET (Compendium 2024, 02065), menos o repouso. O registro é reconhecido pelo começo do código, que o banco guarda e devolve */
+const ESCADA_ID = 'e5cada00', ehEscada = id => String(id || '').startsWith(ESCADA_ID + '-'), kcalEscada = (min, peso) => 8.3 * peso * min / 60;
 function kcalEsteira(e, peso){
+  if(ehEscada(e.id)) return kcalEscada(e.min, peso);
   if(!e.km) return 6 * peso * e.min / 60;      // sem distância: intervalado moderado, 7 MET
   return peso * e.km * (.5 + .5 * Math.max(0, Math.min(1, (e.km / (e.min / 60) - 6) / 2)));
 }

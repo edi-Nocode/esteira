@@ -499,7 +499,7 @@ function tickDock(){
   if(sig !== lrDockSig){
     const antes = lrDockSig == null ? '' : lrDockSig.split('|')[0], h = box.offsetHeight; lrDockSig = sig;
     if(antes === 'esteira' && d.tipo === 'nada'){ go('treino'); return; }  // a corrida acabou: mostra o resumo
-    box.innerHTML = d.tipo === 'nada' ? '' : d.tipo === 'esteira' ? htmlDockEsteira(d) : htmlDockMusc(d);
+    box.innerHTML = d.tipo === 'nada' ? '' : d.tipo === 'esteira' ? run.escada ? htmlDockEscada(d) : htmlDockEsteira(d) : htmlDockMusc(d);
     if(antes === 'descanso' && d.tipo === 'serie' && !lrPulou){ const c = box.firstElementChild; c.classList.add('pisca'); setTimeout(() => c.classList.remove('pisca'), 6000); }
     lrPulou = false;
     if(box.offsetHeight !== h && LT && antes) repaginar();
@@ -514,8 +514,8 @@ function tickDock(){
     const s = run.segs[run.idx], r = s.dur - (el - ac);
     document.getElementById('ld-resta').textContent = mmss(r).replace(/^0(\d):/, '$1:');
     document.getElementById('ld-barra').style.width = Math.min(100, (1 - r / s.dur) * 100) + '%';
-    document.getElementById('ld-km').textContent = `${mmss(el)} · ${fmtNum(Math.round(calcularResumo(run, el).km * 100) / 100, 2)} km`;
-    box.firstElementChild.classList.toggle('pisca', r <= 5 && !!run.segs[run.idx + 1]);
+    document.getElementById('ld-km').textContent = run.escada ? `Bloco ${blocoE(run.idx)} de ${run.segs.length / 2}` : `${mmss(el)} · ${fmtNum(Math.round(calcularResumo(run, el).km * 100) / 100, 2)} km`;
+    box.firstElementChild.classList.toggle('pisca', r <= (run.escada ? ESCADA_AVISO / 1000 : 5) && !!run.segs[run.idx + 1]);
   }
 }
 let lrPulou = false;

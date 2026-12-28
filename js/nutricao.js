@@ -57,7 +57,7 @@ async function carregarNutricao(avisar){
     if(!d || !Array.isArray(d.planos)) throw new Error('resposta inesperada do n8n');
     NT = d; store.set('nutr', d);
     if(naTela('nutricao')) renderNutricao(); if(naTela('ndia')) renderDia();
-    st('Atualizado.'); acompanharDieta();
+    st('Atualizado.'); acompanharDieta(); carregarCorpo(false);   // peso, basal e treinos: gasto do dia
   }catch(e){ st(e instanceof SemConexao && NT ? 'Sem conexão: usando o que está no aparelho.' : erroN(e)); }
 }
 const lendoN = () => NT && NT.planos.some(p => p.status === 'lendo');
@@ -389,7 +389,7 @@ function htmlBarra(k, t, meta, curto){
 function htmlSaldo(){
   const dia = diaN(), t = totalDia(dia), m = planoDoDia(dia).meta, falta = m && m.kcal ? m.kcal - t.kcal : null;
   return `<section class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:16px">Consumido hoje</b><span class="small muted">${falta == null ? '' : falta >= 0 ? `faltam ${milN(falta)} kcal` : `${milN(-falta)} kcal acima`}</span></div>
-    ${htmlBarra('kcal', t, m, true)}<div class="n-tres">${['p', 'c', 'g'].map(k => htmlBarra(k, t, m, true)).join('')}</div>
+    ${htmlBarra('kcal', t, m, true)}<div class="n-tres">${['p', 'c', 'g'].map(k => htmlBarra(k, t, m, true)).join('')}</div>${htmlGastoCurto(dia)}
     <div class="row"><button class="btn" style="flex:1.4" onclick="abrirComer(null)">+ Comi outra coisa</button><button class="btn" style="flex:1" onclick="abrirDia()">Ver relatório</button></div></section>`;
 }
 function abrirDia(dia){ ntDia = dia || diaN(); go('ndia'); }
@@ -406,6 +406,7 @@ function renderDia(){
       ${t.semMacro ? '<span class="small muted">Há registro só com calorias: os macros do dia podem estar abaixo do real.</span>' : ''}<span class="small muted">Os valores são aproximados${t.est ? ', e parte deles foi estimada pela IA' : ''}.</span></section>`;
   }
   const linha = (nome, x, r) => `<div class="m-linha n-linha"><span class="n-abre" style="flex-direction:column;align-items:flex-start;gap:3px"><b style="font-size:16px;font-weight:600">${esc(nome)}</b><span class="small muted">${!x ? 'sem registro' : x.tipo === 'pulou' ? 'não comi' : `${r && x.tipo === 'outro' ? 'Comi: ' + esc(x.nome) + ' · ' : ''}${milN(x.macros.kcal)} kcal · ${macrosTxt(x.macros)}`}</span>${x && x.tipo === 'outro' && x.itens.length ? `<span class="small muted">${esc(x.itens.map(i => `${i.alimento} ${fmtNum(i.qtd)} ${i.un}`).join(', '))}</span>` : ''}</span>${!editavel ? '' : r ? (refN(r.id) || x ? botaoComi(r, ntDia) : '') : `<button class="ico" onclick="desmarcar('${x.id}')" aria-label="Excluir ${esc(nome)}">✕</button>`}</div>`;
+  h += htmlGastoDia(ntDia, t, sem.length, editavel);
   h += `<h2>Refeições</h2>` + p.refeicoes.map(r => linha(r.nome, regDe(r.id, ntDia), r)).join('');
   if(extras.length) h += `<h2>Fora das refeições</h2>` + extras.map(x => linha(x.nome, x, null)).join('');
   if(editavel) h += `<button class="btn escuro" style="min-height:52px" onclick="abrirComer(null)">+ Comi outra coisa</button>`;

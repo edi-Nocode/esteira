@@ -56,6 +56,7 @@ function go(s){
   const antes = document.querySelector('.screen.on');
   if(s==='musicas' && antes && antes.id !== 's-musica' && antes.id !== 's-musicas') voltarDe = antes.id.slice(2);
   if(antes && antes.id === 's-leitor' && s !== 'leitor') aoSairDoLeitor();
+  if(antes && antes.id === 's-rua' && s !== 'rua') aoSairDaRua();
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));
   document.getElementById('s-'+s).classList.add('on');
   window.scrollTo(0,0);
@@ -81,6 +82,10 @@ function go(s){
   if(s==='cplano') renderPlano();
   if(s==='mcasa') renderCasa();
   if(s==='cdist') renderDist();
+  if(s==='rua') renderRua();
+  if(s==='escada') renderEscada();
+  if(s==='plano') renderPlanoTreinos();
+  if(s==='planos') renderPlanos();
 }
 
 

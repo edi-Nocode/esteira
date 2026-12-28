@@ -28,11 +28,11 @@ function difC(a, b, m){   // variação já arredondada como aparece na tela
 async function carregarCorpo(avisar){
   const st = t => { const e = document.getElementById('cp-status'); if(avisar && e) e.textContent = t; };
   if(!store.get('n8n_chave', '')){ if(avisar) toast('Digite a chave de acesso em Configurações.'); return; }
-  st('carregando…');
+  st('carregando…'); const t0 = Date.now();
   try{
     const d = await n8n('aval-dados');
     if(!d || !Array.isArray(d.exames)) throw new Error('resposta inesperada do n8n');
-    CP = d; store.set('corpo', d);
+    CP = d; store.set('corpo', d); conferirVars(t0); conferirPlanos(t0); enviarCorridas(); redesenharGasto();
     if(naTela('corpo')) renderCorpo(); if(naTela('cmet')) renderMedidaC(); if(naTela('cdist') && !document.querySelector('#cd-conteudo input:focus')) renderDist();
     st('Atualizado.'); acompanharCorpo();
   }catch(e){ st(e instanceof SemConexao && CP ? 'Sem conexão: usando o que está no aparelho.' : erroC(e)); }
@@ -345,7 +345,7 @@ async function usarPlano(){
 function estC(){
   if(!CP || !CP.estimativa) return { ok: false, falta: ['banco'], hoje: diaN() };
   const series = {}; for(const c of ['peso', 'gordura_pct', 'tmb']) series[c] = serieC(c);
-  return prepararEstimativa({ series, dados: CP.estimativa, rotina: perfilC().rotina });
+  return prepararEstimativa({ series, dados: { ...CP.estimativa, esteira: corridas28() }, rotina: perfilC().rotina });
 }
 const tempoC = d => d < 14 ? (d === 1 ? '1 dia' : d + ' dias') : d < 182 ? Math.round(d / 7) + ' semanas' : Math.round(d / 30.4) + ' meses';
 /* "entre 8 e 12 semanas": a unidade só se repete quando muda */
@@ -379,13 +379,13 @@ function renderDist(){
     h += `<section class="card"><b style="font-size:15px">Para estimar, falta</b>${f.includes('banco') ? `<span class="small">Os dados desta versão. Rode o SQL novo da aba Corpo no Supabase e atualize.</span><button class="btn" onclick="carregarCorpo(true)">↻ Atualizar do banco</button>` : ''}${f.includes('composicao') ? `<span class="small">Um exame, ou valores digitados, com peso e percentual de gordura no mesmo dia.</span><button class="btn" onclick="go('ccomp')">Composição atual</button>` : ''}${f.includes('comida') ? `<span class="small">Uma dieta em uso ou ${EST.MIN_COMPLETOS} dias com todas as refeições marcadas na Nutrição.</span><button class="btn" onclick="irAba('nutricao')">Abrir a Nutrição</button>` : ''}</section>`;
     c.innerHTML = h; return;
   }
-  const lin = (n, v, d, forte) => `<div class="n-item"><span><b>${n}</b>${d ? `<small>${d}</small>` : ''}</span><b class="cond"${forte ? ' style="font-size:24px"' : ''}>${v}</b></div>`, p = E.partes, dt = CP.estimativa.dias_treino, est = CP.estimativa.esteira || [];
+  const lin = (n, v, d, forte) => `<div class="n-item"><span><b>${n}</b>${d ? `<small>${d}</small>` : ''}</span><b class="cond"${forte ? ' style="font-size:24px"' : ''}>${v}</b></div>`, p = E.partes, dt = CP.estimativa.dias_treino, est = corridas28(), kHoje = corridasDe(diaN()).reduce((s, e) => s + kcalEsteira(e, E.peso), 0);
   const certo = Math.abs(E.saldo) > E.margem, ritmo = (E.proj.meio[28][0] + E.proj.meio[28][1] - E.peso) / 4;
   h += `<h2>A conta de hoje</h2><section class="card n-tab">${lin('Come por dia', kcalC(E.entra), E.registro ? `média de ${E.comida.completos} dias completos nas últimas 4 semanas` : `total da sua dieta; passa a valer o que você marcar com ${EST.MIN_COMPLETOS} dias completos (há ${E.comida.completos || 0})`)}
     ${lin('Gasta em repouso', kcalC(p.basal), E.basalDia ? `basal do exame de ${diaC(E.basalDia)}` : 'calculado pela massa livre de gordura')}
     ${lin('Gasta na rotina', kcalC(p.rotina), 'trabalho, casa e digestão')}
     ${lin('Gasta na musculação', kcalC(p.musc), `${fmtNum(Math.round(E.semMusc * 10) / 10)} treinos por semana, diluídos em 7 dias`)}
-    ${lin('Gasta na esteira', kcalC(p.esteira), est.length ? `${fmtNum(Math.round(est.length / dt * 70) / 10)} treinos por semana, diluídos em 7 dias` : 'nenhum treino gravado; o app grava a partir desta versão')}
+    ${lin('Gasta nos aeróbicos', kcalC(p.esteira), est.length ? `${fmtNum(Math.round(est.length / dt * 70) / 10)} treinos por semana, diluídos em 7 dias${kHoje ? `; hoje foram ${kcalC(kHoje)}` : ''}` : 'nenhuma corrida nas últimas 4 semanas; dá para registrar no relatório do dia, na Nutrição')}
     ${E.medido ? lin('Ajuste pela balança', sinalC(E.gasto - E.formula), `gasto real estimado: ${kcalC(E.gasto)}`) : ''}
     ${lin('Saldo por dia', sinalC(E.saldo), `margem de ${kcalC(E.margem)} para mais ou para menos${certo ? '' : ': ainda não dá para afirmar se você perde ou ganha'}`, true)}</section>`;
   if(-ritmo > E.peso * .01) h += `<section class="card" style="background:#F6EBD3"><b style="font-size:15px">Perda rápida demais</b><span class="small">Pela conta, passaria de 1% do peso por semana. Confira os registros e converse com o nutricionista.</span></section>`;

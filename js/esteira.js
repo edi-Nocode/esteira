@@ -4,7 +4,7 @@ let catalogo = store.get('catalogo', null);
 async function carregarCatalogo(avisar){
   const st = document.getElementById('h-status');
   try{
-    if(avisar) st.innerHTML = '<span class="muted">carregando…</span>';
+    if(avisar){ st.innerHTML = '<span class="muted">carregando…</span>'; carregarCorpo(false); }   // os treinos salvos vêm junto com os dados do corpo
     const c = await n8n('esteira-catalogo');
     if(!c || !Array.isArray(c.treinos)) throw new Error('resposta inesperada do n8n');
     catalogo = c; store.set('catalogo', c);
@@ -21,16 +21,16 @@ const velDe = (nivel, esf) => {
   const v = catalogo && catalogo.velocidades.find(x => x.nivel === nivel && x.esforco === esf);
   return v ? Number(v.velocidade) : null;
 };
-const treinoPorId = id => catalogo && catalogo.treinos.find(t => t.id === id);
+const treinoPorId = id => id === 'escada' ? treinoEscada() : String(id).startsWith('plano:') ? treinoPlano(id) : catalogo && catalogo.treinos.find(t => t.id === id) || variacaoPorId(id);
 const nivelInfo = n => (catalogo && catalogo.niveis.find(x => x.nivel === n)) || { nivel:n, nome:'Nível '+n, cor:'#555' };
-/* Converte as etapas do banco no formato usado pelo relógio do treino */
-function segsDe(t){ return t.etapas.map(e => ({ dur:e.duracao_s, vel:velDe(t.nivel, e.esforco), nivel:e.esforco })); }
+/* Converte as etapas do banco no formato usado pelo relógio do treino. Treino ajustado (js/variacoes.js) traz a velocidade em cada etapa */
+function segsDe(t){ return t.etapas.map(e => ({ dur:e.duracao_s, vel:e.vel ?? velDe(t.nivel, e.esforco), nivel:e.esforco, ...(e.rot ? { rot:e.rot, inc:e.inc } : {}) })); }
 function situacao(t){
   const tot = t.etapas.reduce((a,e) => a + e.duracao_s, 0);
-  const semVel = t.etapas.filter(e => velDe(t.nivel, e.esforco) == null).map(e => NIVEIS[e.esforco]);
+  const semVel = t.etapas.filter(e => (e.vel ?? velDe(t.nivel, e.esforco)) == null).map(e => NIVEIS[e.esforco]);
   const msgs = [];
   if(!t.etapas.length) msgs.push('sem etapas cadastradas');
-  else if(tot !== t.duracao_min*60) msgs.push(`as etapas somam ${mmss(tot)}, mas o treino é de ${t.duracao_min}:00`);
+  else if(tot !== t.duracao_min*60 && !t.variacao && !t.emTeste) msgs.push(`as etapas somam ${mmss(tot)}, mas o treino é de ${t.duracao_min}:00`);
   if(semVel.length) msgs.push('falta velocidade para ' + [...new Set(semVel)].join(', ') + ' no nível ' + t.nivel);
   return { ok: !msgs.length, msgs, tot };
 }
@@ -62,6 +62,10 @@ function renderHome(){
           <span class="spark perfil" aria-hidden="true">${barrasPerfil(segs)}</span></button>`;
     }).join('');
   }
+  document.getElementById('h-plano').innerHTML = htmlPlanoInicio();
+  document.getElementById('h-escada').innerHTML = htmlEscadaInicio();
+  document.getElementById('h-meus').innerHTML = htmlSalvosEsteira(durSel);
+  document.getElementById('h-teste').innerHTML = htmlSalvarTeste(false);
   document.getElementById('h-ler').innerHTML = htmlContinuarLendo();
   const u = store.get('ultimo', null);
   document.getElementById('h-ultimo').innerHTML = u ? `<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--ink);color:#fff">
@@ -75,12 +79,16 @@ function escolherDur(d){ durSel = d; store.set('dur_sel', d); renderHome(); }
 function escolherNivel(n, id){ nivelSel = n; store.set('nivel_sel', n); abrir(id); }
 
 function abrir(id){
-  const t = treinoPorId(id); if(!t) return;
+  if(teste && teste.id !== id) teste = null;
   atual = id;
-  const n = nivelInfo(t.nivel);
+  const t = treinoAtual(); if(!t) return;
+  const n = nivelInfo(t.nivel), segs = segsDe(t), sit = situacao(t);
   document.getElementById('r-sub').textContent = `HIT ${t.duracao_min} min`;
-  document.getElementById('r-titulo').textContent = `Nível ${t.nivel} · ${n.nome}`;
-  const segs = segsDe(t), sit = situacao(t);
+  if(t.variacao) document.getElementById('r-sub').textContent += ` · Nível ${t.nivel}`;
+  if(t.plano) document.getElementById('r-sub').textContent = ondeTreino(t);
+  document.getElementById('r-titulo').textContent = t.variacao || t.plano ? t.nome : `Nível ${t.nivel} · ${n.nome}`;
+  document.getElementById('r-lapis').style.display = t.variacao || t.plano ? 'none' : '';
+  document.getElementById('r-teste').innerHTML = t.plano ? htmlRegistro(t) : sit.ok ? htmlTeste(t) : '';
   const prev = calcularResumo({ segs, total:sit.tot }, sit.tot);
   const est = (v, r) => `<div class="stat"><b>${v}</b><span>${r}</span></div>`;
   document.getElementById('r-stats').innerHTML = est(mmss(sit.tot), 'duração') +
@@ -90,21 +98,22 @@ function abrir(id){
   const tot = Math.max(sit.tot, 60), marcas = [0, 1/3, 2/3, 1].map(f => Math.round(tot*f/60) + "'");
   document.getElementById('r-eixo').innerHTML = marcas.map(m => `<span>${m}</span>`).join('');
   const usados = ORDEM_ESF.filter(k => segs.some(x => x.nivel === k));
-  document.getElementById('r-legenda').innerHTML = usados.map(k => { const v = velDe(t.nivel, k);
-    return `<span style="display:flex;align-items:center;gap:6px;font-size:13px"><span style="width:10px;height:10px;border-radius:3px;background:${FILL[k]}"></span>${NIVEIS[k]} <b>${v != null ? fmtNum(v) : '?'}</b></span>`; }).join('');
+  document.getElementById('r-legenda').innerHTML = usados.map(k => { const v = faixaVel(segs.filter(x => x.nivel === k));
+    return `<span style="display:flex;align-items:center;gap:6px;font-size:13px"><span style="width:10px;height:10px;border-radius:3px;background:${FILL[k]}"></span>${NIVEIS[k]} <b>${v}</b></span>`; }).join('');
   let ac = 0;
+  const incs = [...new Set(segs.map(x => x.inc).filter(x => x != null))];   // só os planos trazem inclinação
   document.getElementById('r-tabela').innerHTML = segs.map(x => {
     const a = ac; ac += x.dur;
     return `<li><span class="muted" style="font-variant-numeric:tabular-nums">${minLabel(a).replace("'","")}' – ${minLabel(ac)}</span>
-      <span style="display:flex;align-items:center;gap:8px"><span class="cor" style="background:${FILL[x.nivel]}"></span>${NIVEIS[x.nivel]}</span>
-      <span class="vel">${x.vel != null ? fmtNum(x.vel) : '<span class="err">?</span>'} <span class="muted" style="font-family:Inter,sans-serif;font-weight:500;font-size:12px">km/h</span></span></li>`;
+      <span style="display:flex;align-items:center;gap:8px"><span class="cor" style="background:${FILL[x.nivel]}"></span>${x.rot ? esc(x.rot.replace(' de ', '/')) : NIVEIS[x.nivel]}</span>
+      <span class="vel">${x.vel != null ? fmtNum(x.vel) : '<span class="err">?</span>'} <span class="muted" style="font-family:Inter,sans-serif;font-weight:500;font-size:12px">km/h</span>${incs.length > 1 && x.inc != null ? ` · ${fmtNum(x.inc)}%` : ''}</span></li>`;
   }).join('') || '<li><span class="muted" style="grid-column:1/-1">Nenhuma etapa. Toque no lápis para cadastrar.</span></li>';
   const cont = contagemNiveis(), pls = store.get('sp_playlists', {});
   const ico = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
   document.getElementById('r-prev').innerHTML = modo()==='bpm'
     ? `${ico}<span>Músicas por ritmo: ${cont.facil} fáceis · ${cont.moderado} moderadas · ${cont.maximo} rápidas</span>`
     : `${ico}<span>Três playlists: ${['facil','moderado','maximo'].filter(k => pls[k]).length} de 3 escolhidas</span>`;
-  document.getElementById('r-aviso').innerHTML = sit.ok ? (t.observacao ? `<span class="muted">${esc(t.observacao)}</span>` : '') : `<span class="err">${esc(sit.msgs.join('; '))}. Toque no lápis para completar.</span>`;
+  document.getElementById('r-aviso').innerHTML = sit.ok ? (incs.length === 1 ? `<span class="muted">Inclinação de ${fmtNum(incs[0])}% o treino todo.</span> ` : '') + (t.observacao ? `<span class="muted">${esc(t.observacao)}</span>` : '') : `<span class="err">${esc(sit.msgs.join('; '))}. Toque no lápis para completar.</span>`;
   document.getElementById('r-ir').style.display = sit.ok ? '' : 'none';
   go('resumo');
 }
@@ -187,22 +196,23 @@ async function pedirWakeLock(){ try{ if('wakeLock' in navigator) wakeLock = awai
 document.addEventListener('visibilitychange', ()=>{ if(run && !run.pausadoEm && document.visibilityState==='visible') pedirWakeLock(); });
 
 async function iniciar(){
-  const tc = treinoPorId(atual); if(!tc || !situacao(tc).ok) return;
-  const t = { nome:tc.nome, segs:segsDe(tc) };
+  const tc = treinoAtual(); if(!tc || !situacao(tc).ok) return;
+  const t = { nome:tc.nome, segs:segsDe(tc).map(s => ({ ...s, previsto:s.vel })) };
   run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:Date.now()+CONTAGEM*1000, pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1, contAvisado:null };
-  run.nome = t.nome;
-  document.getElementById('t-titulo').textContent = `HIT ${tc.duracao_min} min · Nível ${tc.nivel}`;
+  run.escada = !!tc.escada; prepararTelaTreino(run.escada);
+  run.nome = t.nome; run.orig = segsDe(treinoPorId(atual));   // para saber, no fim, se o treino foi alterado
+  document.getElementById('t-titulo').textContent = tc.escada ? `Escada · ${tc.duracao_min} min` : tc.variacao || tc.plano ? tc.nome : `HIT ${tc.duracao_min} min · Nível ${tc.nivel}`;
   document.getElementById('t-bars').innerHTML = barrasPerfil(t.segs, () => .35);
   document.getElementById('som-btn').innerHTML = som ? ICO_SOM_ON : ICO_SOM_OFF;
   document.getElementById('t-pausa').innerHTML = ICO_PAUSA;
-  document.getElementById('t-hint').textContent = 'Restam nesta etapa';
+  dicaTreino();
   pintarEtapa(t.segs[0], 0, t.segs.length);
   go('treino');
   desbloquearAudio();
   pedirWakeLock();
   tocadas = new Set(); embaralhoDesligado = false; ultimaFaixa = null; faixa = null;
   if(modo()==='bpm') carregarMusicas();
-  document.getElementById('t-cont-vel').textContent = 'Comece em ' + fmtVel(t.segs[0].vel);
+  document.getElementById('t-cont-vel').textContent = 'Comece em ' + (run.escada ? 'velocidade ' + t.segs[0].vel : fmtVel(t.segs[0].vel)) + (t.segs[0].inc != null ? `, inclinação ${fmtNum(t.segs[0].inc)}%` : '');
   document.getElementById('t-contagem').style.display = 'flex';
   falar('Prepare-se. O treino começa em ' + CONTAGEM + ' segundos.');
   await prepararDispositivo();
@@ -245,6 +255,7 @@ function atualizar(){
     const anterior = run.idx >= 0 ? run.segs[run.idx] : null;
     run.idx = idx;
     if(idx>0) bip(880, .25);
+    if(run.escada && idx>0) falar(`Agora, ${s.vel}.`);
     // se a troca já foi feita (ou adiada) na antecipação, não troca de novo
     if((!anterior || grupo(anterior.nivel) !== grupo(s.nivel)) && run.antecipado !== idx) tocarNivel(s.nivel);
     pintarEtapa(s, idx, run.segs.length);
@@ -255,13 +266,16 @@ function atualizar(){
   // Aviso e contagem começam no mesmo instante em que a música do próximo trecho entra
   // (a antecedência da troca de faixa) e terminam na mudança de velocidade.
   const proxEl = document.getElementById('t-prox');
-  if(proxSeg && resta*1000 <= antecedencia){
+  const avisar = proxSeg && resta*1000 <= (run.escada ? Math.max(antecedencia, ESCADA_AVISO) : antecedencia);
+  document.getElementById('t-band').classList.toggle('troca', !!(avisar && run.escada && !run.pausadoEm));
+  if(avisar){
     const rs = Math.ceil(resta);
     if(run.avisoIdx !== idx){
       run.avisoIdx = idx;
-      falar('Próxima: ' + falaVel(proxSeg.vel) + ', ' + NIVEIS[proxSeg.nivel]);
+      if(run.escada) falar(`Prepare: ${nomeE(proxSeg)}, velocidade ${proxSeg.vel}`);
+      else falar('Próxima: ' + falaVel(proxSeg.vel) + ', ' + (proxSeg.inc != null && proxSeg.inc !== s.inc ? `inclinação ${fmtNum(proxSeg.inc)} por cento` : proxSeg.rot || NIVEIS[proxSeg.nivel]));
     }
-    if(rs >= 1 && run.avisado !== idx*100+rs){
+    if(rs >= 1 && (!run.escada || rs <= 3) && run.avisado !== idx*100+rs){
       run.avisado = idx*100+rs;
       // enquanto a voz fala, não bipa por cima
       if(!(window.speechSynthesis && speechSynthesis.speaking)) bip(660, .12);
@@ -293,14 +307,18 @@ function atualizar(){
   document.getElementById('t-prog').setAttribute('aria-valuenow', Math.round(pct));
   document.getElementById('t-marca').style.left = `calc(${(el/run.total*100).toFixed(2)}% - 1px)`;
   const km = calcularResumo(run, el).km;
-  document.getElementById('t-total').innerHTML = `<span><b style="color:var(--ink)">${mmss(el)}</b> de ${mmss(run.total)}</span><span><b style="color:var(--ink)">${km.toFixed(2).replace('.', ',')} km</b> percorridos</span>`;
+  document.getElementById('t-total').innerHTML = `<span><b style="color:var(--ink)">${mmss(el)}</b> de ${mmss(run.total)}</span>${run.escada ? `<span><b style="color:var(--ink)">${run.segs.length/2 - blocoE(idx)}</b> ${run.segs.length/2 - blocoE(idx) === 1 ? 'bloco' : 'blocos'} depois deste</span>` : `<span><b style="color:var(--ink)">${km.toFixed(2).replace('.', ',')} km</b> percorridos</span>`}`;
 }
 
 /* faixa colorida do esforço atual */
 function pintarEtapa(s, idx, total){
   document.getElementById('t-band').style.background = FILL[s.nivel];
-  document.getElementById('t-vel').textContent = fmtNum(velMax(s.vel));
-  document.getElementById('t-pill').textContent = `${NIVEIS[s.nivel]} · etapa ${idx+1} de ${total}`;
+  const tv = document.getElementById('t-vel'); tv.textContent = fmtNum(velMax(s.vel));
+  tv.style.fontSize = tv.textContent.length > 3 ? 'min(150px, 34vw)' : '150px';   // 12,5 em tela estreita
+  document.getElementById('t-previsto').textContent = s.previsto != null && s.previsto !== s.vel ? 'previsto ' + fmtNum(s.previsto) : '';
+  document.getElementById('t-inc').textContent = s.inc != null ? `inclinação ${fmtNum(s.inc)}%` : '';
+  document.getElementById('t-pill').textContent = `${s.rot || NIVEIS[s.nivel]} · etapa ${idx+1} de ${total}`;
+  if(run && run.escada) pintarEscada(s, idx, total);
 }
 /* cartão "A seguir": contagem no círculo durante a antecedência da troca */
 function cartaoProxima(p, rs){
@@ -310,8 +328,8 @@ function cartaoProxima(p, rs){
     ? `<span class="cond" style="width:52px;height:52px;flex:none;border-radius:26px;border:3px solid ${FILL[p.nivel]};display:grid;place-items:center;font-weight:800;font-size:28px">${rs}</span>`
     : `<span style="width:52px;height:52px;flex:none;border-radius:26px;border:3px solid #3A3E47;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`;
   el.innerHTML = `${circ}<span style="flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:14px;line-height:1.35">
-      <span>A seguir <b style="font-size:17px">${fmtVel(p.vel)}</b></span>
-      <span style="display:flex;align-items:center;gap:8px;color:#C9CCD3"><span class="chip-esf" style="background:${FILL[p.nivel]}">${NIVEIS[p.nivel]}</span>${p.dur % 60 === 0 ? (p.dur/60) + (p.dur === 60 ? ' minuto' : ' minutos') : mmss(p.dur)}</span></span>`;
+      <span>A seguir <b style="font-size:17px">${fmtVel(p.vel)}${p.inc != null ? ` · ${fmtNum(p.inc)}%` : ''}</b></span>
+      <span style="display:flex;align-items:center;gap:8px;color:#C9CCD3"><span class="chip-esf" style="background:${FILL[p.nivel]}">${p.rot ? esc(p.rot) : NIVEIS[p.nivel]}</span>${p.dur % 60 === 0 ? (p.dur/60) + (p.dur === 60 ? ' minuto' : ' minutos') : mmss(p.dur)}</span></span>`;
 }
 /* pula para outra música do mesmo ritmo */
 function pularMusica(){ if(run && run.idx >= 0) tocarNivel(run.esforcoEsperado || run.segs[run.idx].nivel); }
@@ -322,14 +340,14 @@ function togglePausa(){
   if(run.pausadoEm){
     run.acumuladoPausa += Date.now() - run.pausadoEm; run.pausadoEm = null;
     if(faixa && faixa.restante != null){ faixa.fimPrevisto = Date.now() + faixa.restante; faixa.restante = null; }
-    tela.classList.remove('paused'); document.getElementById('t-hint').textContent = 'Restam nesta etapa';
+    tela.classList.remove('paused'); dicaTreino();
     document.getElementById('t-pausa').innerHTML = ICO_PAUSA; document.getElementById('t-pausa').setAttribute('aria-label', 'Pausar treino');
     spotify('/me/player/play'+devQ(), {method:'PUT'}).catch(()=>{});
     pedirWakeLock();
   } else {
     run.pausadoEm = Date.now();
     if(faixa){ faixa.restante = faixa.fimPrevisto - Date.now(); faixa.fimPrevisto = Infinity; }
-    tela.classList.add('paused'); document.getElementById('t-hint').textContent = 'Pausado';
+    tela.classList.add('paused'); dicaTreino();
     document.getElementById('t-pausa').innerHTML = ICO_PLAY; document.getElementById('t-pausa').setAttribute('aria-label', 'Continuar treino');
     spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
   }
@@ -338,23 +356,23 @@ function togglePausa(){
 /* Distância = soma de (velocidade da etapa × tempo feito nela). Pausas e contagem não contam. */
 function calcularResumo(r, el){
   const feito = Math.max(0, Math.min(el, r.total));
-  let ac = 0, km = 0;
+  let ac = 0, km = 0, maxima = 0;
   const porEsforco = {};
   for(const s of r.segs){
     const t = Math.max(0, Math.min(s.dur, feito - ac));
-    km += velMax(s.vel) * t / 3600;
+    for(const x of trechosDe(s, t)){ km += x.vel * x.t / 3600; if(x.t >= 5 || x.t === t) maxima = Math.max(maxima, x.vel); }   // toque corrigido em seguida não conta como máxima
     porEsforco[s.nivel] = (porEsforco[s.nivel] || 0) + t;
     ac += s.dur;
   }
   const feitos = r.segs.filter((s, i) => r.segs.slice(0, i).reduce((a, x) => a + x.dur, 0) < feito);
-  const maxima = Math.max(0, ...feitos.map(s => velMax(s.vel) || 0));
   return { tempo: feito, km, media: feito > 0 ? km / (feito/3600) : 0, porEsforco, completo: feito >= r.total, maxima, etapasFeitas: feitos.length };
 }
-function mostrarResumo(res, segs, nome){
+function mostrarResumo(res, segs, nome, orig){
+  if(atual === 'escada'){ mostrarFimEscada(res, segs); return; }
   const tela = document.getElementById('t-resumo');
   const tc = treinoPorId(atual);
   document.getElementById('rs-titulo').textContent = res.completo ? 'Treino concluído' : 'Treino encerrado';
-  document.getElementById('rs-sub').textContent = tc ? `HIT ${tc.duracao_min} min · Nível ${tc.nivel} · ${nivelInfo(tc.nivel).nome}${fecharLidas('esteira')}` : '';
+  document.getElementById('rs-sub').textContent = tc ? `${tc.plano ? `${ondeTreino(tc)} · ${tc.nome}` : tc.variacao ? tc.nome : `HIT ${tc.duracao_min} min · Nível ${tc.nivel} · ${nivelInfo(tc.nivel).nome}`}${fecharLidas('esteira')}` : '';
   document.getElementById('rs-km').textContent = res.km.toFixed(2).replace('.', ',');
   document.getElementById('rs-media').textContent = res.media.toFixed(1).replace('.', ',');
   document.getElementById('rs-max').textContent = fmtNum(res.maxima);
@@ -366,35 +384,42 @@ function mostrarResumo(res, segs, nome){
     document.getElementById('rs-perfil').innerHTML = barrasPerfil(segs, i => i < res.etapasFeitas ? 1 : .25);
     document.getElementById('rs-etapas').textContent = `${res.etapasFeitas} de ${segs.length} etapas`;
   }
+  // treino alterado: pergunta se quer salvar. Partida falsa (menos de 1 min) mantém o ajuste para começar de novo
+  if(res.tempo >= 60){ if(orig && !(tc && tc.plano) && mudouSegs(orig, segs)) proporSalvar(segs, orig); teste = null; }
+  if(!(tc && tc.plano)) pintarSalvar();
   if(res.tempo >= 60 && nome){
-    // o treino feito vai para o banco (entra no gasto da semana); só com a aba Corpo instalada, para não prender a fila
-    if(CP) gravar('aval-salvar', { secao: 'esteira', id: uuidL(), treino_id: atual, fim: new Date().toISOString(), tempo_s: Math.round(res.tempo), km: Math.round(res.km * 100) / 100, completo: res.completo }).catch(e => { console.warn(e); toast('O treino não foi gravado no banco: ' + e.message, 6000); });
+    // entra nas calorias do dia na hora, mesmo sem conexão; o envio ao banco é feito em seguida (js/gasto.js)
+    const corrida = anotarCorrida({ treino_id: tc && tc.plano ? null : tc && tc.base || atual, fim: new Date().toISOString(), tempo_s: Math.round(res.tempo), km: Math.round(res.km * 100) / 100, completo: res.completo });
+    if(tc && tc.plano) marcarFeito(tc, { s: Math.round(res.tempo), km: Math.round(res.km * 100) / 100, completo: res.completo, corrida });
     const d = new Date();
     store.set('ultimo', { nome, km: res.km.toFixed(2).replace('.', ','), media: res.media.toFixed(1).replace('.', ','), data: d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }) });
   }
+  if(tc && tc.plano) pintarFimPlano(tc);
   tela.style.display = 'flex';
 }
-function fecharResumo(){ document.getElementById('t-resumo').style.display = 'none'; abrir(atual); }
+function fecharResumo(){ document.getElementById('t-resumo').style.display = 'none';
+  if(String(atual).startsWith('plano:')){ document.getElementById('rs-salvar').innerHTML = ''; planoSemana = null; go('plano'); return; }   // o ajuste ainda não salvo de um treino HIT fica
+  store.del('esteira_teste'); document.getElementById('rs-salvar').innerHTML = ''; abrir(atual); }
 
 function parar(perguntar){
   if(!run){ go('home'); return; }
   if(perguntar && !confirm('Encerrar o treino?')) return;
   const el = decorrido();
   const res = el > 0 ? calcularResumo(run, el) : null;
-  const segs = run.segs, nome = run.nome;
+  const segs = run.segs, nome = run.nome, orig = run.orig;
   clearInterval(run.tick); run = null; faixa = null;
   document.getElementById('t-contagem').style.display = 'none';
   try{ wakeLock && wakeLock.release(); }catch(e){}
   spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
-  if(res && res.tempo >= 1) mostrarResumo(res, segs, nome); else abrir(atual);
+  if(res && res.tempo >= 1) mostrarResumo(res, segs, nome, orig); else if(atual === 'escada') go('escada'); else abrir(atual);
 }
 function fim(){
   const res = calcularResumo(run, run.total);
   bip(988,.5);
-  falar(`Treino concluído. Você percorreu ${res.km.toFixed(2).replace('.', ',')} quilômetros, com média de ${res.media.toFixed(1).replace('.', ',')} quilômetros por hora. Parabéns!`);
-  const segs = run.segs, nome = run.nome;
+  falar(run.escada ? falaEscada(res) : `Treino concluído. Você percorreu ${res.km.toFixed(2).replace('.', ',')} quilômetros, com média de ${res.media.toFixed(1).replace('.', ',')} quilômetros por hora. Parabéns!`);
+  const segs = run.segs, nome = run.nome, orig = run.orig;
   clearInterval(run.tick); run = null; faixa = null;
-  mostrarResumo(res, segs, nome);
+  mostrarResumo(res, segs, nome, orig);
   try{ wakeLock && wakeLock.release(); }catch(e){}
   document.getElementById('t-tempo').textContent = '0:00';
   spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
