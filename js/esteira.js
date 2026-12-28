@@ -195,36 +195,44 @@ let wakeLock = null;
 async function pedirWakeLock(){ try{ if('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange', ()=>{ if(run && !run.pausadoEm && document.visibilityState==='visible') pedirWakeLock(); });
 
+/* a tela do treino, para começar ou para retomar (js/andamento.js) */
+function montarTelaTreino(tc){
+  prepararTelaTreino(!!run.escada);
+  document.getElementById('t-titulo').textContent = tc.escada ? `Escada · ${tc.duracao_min} min` : tc.variacao || tc.plano ? tc.nome : `HIT ${tc.duracao_min} min · Nível ${tc.nivel}`;
+  document.getElementById('t-bars').innerHTML = barrasPerfil(run.segs, () => .35);
+  document.getElementById('som-btn').innerHTML = som ? ICO_SOM_ON : ICO_SOM_OFF;
+  document.getElementById('s-treino').classList.remove('paused');
+  document.getElementById('t-pausa').innerHTML = ICO_PAUSA;
+  dicaTreino();
+  pintarEtapa(run.segs[0], 0, run.segs.length);
+  document.getElementById('t-cont-vel').textContent = 'Comece em ' + (run.escada ? 'velocidade ' + run.segs[0].vel : fmtVel(run.segs[0].vel)) + (run.segs[0].inc != null ? `, inclinação ${fmtNum(run.segs[0].inc)}%` : '');
+  document.getElementById('t-contagem').style.display = decorrido() < 0 ? 'flex' : 'none';
+}
 async function iniciar(){
+  if(run){ go('treino'); toast('Este treino ainda está em andamento. Encerre no ✕ para começar outro.', 5000); return; }
   const tc = treinoAtual(); if(!tc || !situacao(tc).ok) return;
   const t = { nome:tc.nome, segs:segsDe(tc).map(s => ({ ...s, previsto:s.vel })) };
   run = { segs:t.segs, total:t.segs.reduce((a,s)=>a+s.dur,0), inicio:Date.now()+CONTAGEM*1000, pausadoEm:null, acumuladoPausa:0, idx:-1, avisado:-1, contAvisado:null };
-  run.escada = !!tc.escada; prepararTelaTreino(run.escada);
+  run.escada = !!tc.escada; run.id = atual; treinoFim = null;
   run.nome = t.nome; run.orig = segsDe(treinoPorId(atual));   // para saber, no fim, se o treino foi alterado
-  document.getElementById('t-titulo').textContent = tc.escada ? `Escada · ${tc.duracao_min} min` : tc.variacao || tc.plano ? tc.nome : `HIT ${tc.duracao_min} min · Nível ${tc.nivel}`;
-  document.getElementById('t-bars').innerHTML = barrasPerfil(t.segs, () => .35);
-  document.getElementById('som-btn').innerHTML = som ? ICO_SOM_ON : ICO_SOM_OFF;
-  document.getElementById('t-pausa').innerHTML = ICO_PAUSA;
-  dicaTreino();
-  pintarEtapa(t.segs[0], 0, t.segs.length);
+  montarTelaTreino(tc); guardarAndamento();
   go('treino');
   desbloquearAudio();
   pedirWakeLock();
   tocadas = new Set(); embaralhoDesligado = false; ultimaFaixa = null; faixa = null;
   if(modo()==='bpm') carregarMusicas();
-  document.getElementById('t-cont-vel').textContent = 'Comece em ' + (run.escada ? 'velocidade ' + t.segs[0].vel : fmtVel(t.segs[0].vel)) + (t.segs[0].inc != null ? `, inclinação ${fmtNum(t.segs[0].inc)}%` : '');
-  document.getElementById('t-contagem').style.display = 'flex';
   falar('Prepare-se. O treino começa em ' + CONTAGEM + ' segundos.');
   await prepararDispositivo();
   if(!run) return;
-  run.tick = setInterval(atualizar, 250);
-  atualizar();
+  run.tick = setInterval(bater, 250);
+  bater();
 }
 
 const CONTAGEM = 10; // segundos de contagem regressiva antes do treino
 function pularContagem(){
   if(!run || decorrido() >= 0) return;
   run.inicio = Date.now() - run.acumuladoPausa; // zera a contagem: o treino começa agora
+  guardarAndamento();
   atualizar();
 }
 function decorrido(){
@@ -351,6 +359,7 @@ function togglePausa(){
     document.getElementById('t-pausa').innerHTML = ICO_PLAY; document.getElementById('t-pausa').setAttribute('aria-label', 'Continuar treino');
     spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
   }
+  guardarAndamento();
 }
 
 /* Distância = soma de (velocidade da etapa × tempo feito nela). Pausas e contagem não contam. */
@@ -407,7 +416,7 @@ function parar(perguntar){
   const el = decorrido();
   const res = el > 0 ? calcularResumo(run, el) : null;
   const segs = run.segs, nome = run.nome, orig = run.orig;
-  clearInterval(run.tick); run = null; faixa = null;
+  clearInterval(run.tick); encerrarAndamento(run.id); run = null; faixa = null;
   document.getElementById('t-contagem').style.display = 'none';
   try{ wakeLock && wakeLock.release(); }catch(e){}
   spotify('/me/player/pause'+devQ(), {method:'PUT'}).catch(()=>{});
@@ -418,7 +427,7 @@ function fim(){
   bip(988,.5);
   falar(run.escada ? falaEscada(res) : `Treino concluído. Você percorreu ${res.km.toFixed(2).replace('.', ',')} quilômetros, com média de ${res.media.toFixed(1).replace('.', ',')} quilômetros por hora. Parabéns!`);
   const segs = run.segs, nome = run.nome, orig = run.orig;
-  clearInterval(run.tick); run = null; faixa = null;
+  clearInterval(run.tick); encerrarAndamento(run.id); run = null; faixa = null;
   mostrarResumo(res, segs, nome, orig);
   try{ wakeLock && wakeLock.release(); }catch(e){}
   document.getElementById('t-tempo').textContent = '0:00';

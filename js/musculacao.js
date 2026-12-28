@@ -45,7 +45,7 @@ async function carregarMusc(avisar){
 function irAba(a){ store.set('aba', a); go(['musc', 'leitura', 'nutricao', 'corpo'].includes(a) ? a : 'home'); if(a === 'nutricao') carregarNutricao(false); if(a === 'corpo') carregarCorpo(false); }
 function navInferior(ativa){
   const item = (id, nome, svg) => `<button role="tab" aria-selected="${ativa === id}" onclick="irAba('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg>${nome}</button>`;
-  return `<nav class="nav-inf" role="tablist" aria-label="Seções">${item('home', 'Esteira', '<path d="M3 17h18M5 17l3-9h10l2 9M8 8l1-4"/>')}${item('musc', 'Musculação', '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>')}${item('nutricao', 'Nutrição', ICO_PRATO)}${item('corpo', 'Corpo', ICO_CORPO)}${item('leitura', 'Leitura', ICO_LIVRO)}</nav>`;
+  return `<nav class="nav-inf" role="tablist" aria-label="Seções">${item('home', 'Aeróbico', '<path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 9 2.4C21 15 12 20.5 12 20.5z"/><path d="M3.6 12H8l1.8-3 3 5.5 1.7-2.5h5.9"/>')}${item('musc', 'Musculação', '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>')}${item('nutricao', 'Nutrição', ICO_PRATO)}${item('corpo', 'Corpo', ICO_CORPO)}${item('leitura', 'Leitura', ICO_LIVRO)}</nav>`;
 }
 
 /* ---------- tela principal ---------- */

@@ -86,6 +86,7 @@ function go(s){
   if(s==='escada') renderEscada();
   if(s==='plano') renderPlanoTreinos();
   if(s==='planos') renderPlanos();
+  pintarFaixa();
 }
 
 

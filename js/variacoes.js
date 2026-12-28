@@ -136,13 +136,14 @@ function usarTeste(){
 /* muda só a etapa atual: as próximas nunca aceleram sem ele pedir */
 function ajustarVel(d){
   if(!run || run.idx < 0) return;
-  if(run.escada){ ajustarEscada(Math.sign(d)); return; }
+  if(run.escada){ ajustarEscada(Math.sign(d)); guardarAndamento(); return; }
   const s = run.segs[run.idx], ini = run.segs.slice(0, run.idx).reduce((a, x) => a + x.dur, 0), nova = somaVel(velMax(s.vel), d);
   if(nova === s.vel) return;
   (s.partes = s.partes || []).push({ ate: Math.min(s.dur, Math.max(0, decorrido() - ini)), vel: velMax(s.vel) });
   s.vel = nova;
   pintarEtapa(s, run.idx, run.segs.length);
   document.getElementById('t-bars').innerHTML = barrasPerfil(run.segs, i => i <= run.idx ? 1 : .35);
+  guardarAndamento();
 }
 /* trechos feitos em cada velocidade dentro de uma etapa, até o instante t */
 function trechosDe(s, t){

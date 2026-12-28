@@ -139,7 +139,7 @@ function htmlContinuarLendo(){
   return `<button class="lista-link" onclick="abrirLeitor('${t.id}')"><span class="l-ico" style="flex:none">${icoL(ICO_LIVRO)}</span><span style="min-width:0"><b>Continuar lendo</b><span class="small muted">${esc(t.livro)} · página ${Math.min(posicaoDe(t).ordem, t.total)} de ${t.total}</span></span>${icoL('<path d="M9 6l6 6-6 6"/>', 18)}</button>`;
 }
 /* botão de livro durante o treino */
-function lerAgora(){ const t = atualL(); if(t) abrirLeitor(t.id); else { toast('Nenhum trecho pronto. Fotografe algumas páginas primeiro.'); irAba('leitura'); } }
+function lerAgora(){ const t = atualL(); if(t) abrirLeitor(t.id); else { toast(run ? 'Nenhum trecho para ler ainda. O treino continua: toque na faixa de cima para voltar.' : 'Nenhum trecho pronto. Fotografe algumas páginas primeiro.', 5000); irAba('leitura'); } }
 
 /* ---------- enviar fotos ---------- */
 function novoTrechoL(){

@@ -34,14 +34,14 @@ function renderEscada(){
     <section class="card" style="padding-block:4px;gap:0">${linha('lento', FILL.facil, 'Lento', '1 minuto')}${linha('rapido', FILL.forte, 'Rápido', '2 minutos')}</section>
     <section class="card"><b style="font-size:15px;font-weight:600">Perfil do treino</b><div class="perfil" style="height:80px;gap:2px" aria-hidden="true">${barrasPerfil(segsDe(treinoEscada()))}</div></section>`;
 }
-function comecarEscada(){ atual = 'escada'; teste = null; iniciar(); }
+function comecarEscada(){ if(run){ iniciar(); return; } atual = 'escada'; teste = null; iniciar(); }
 
 /* ---------- durante o treino ---------- */
 /* chamada ao começar qualquer treino: a mesma tela serve à esteira e à escada */
 function prepararTelaTreino(escada){
   document.getElementById('s-treino').classList.toggle('escada', escada);
   document.getElementById('t-band').classList.remove('troca');
-  document.getElementById('e-resumo').style.display = 'none';
+  document.getElementById('e-resumo').style.display = document.getElementById('t-resumo').style.display = 'none';
   document.getElementById('t-unid').textContent = escada ? 'velocidade' : 'km/h';
   const n = escada ? 'um ponto de velocidade' : 'meio km/h nesta etapa';
   document.getElementById('t-menos').setAttribute('aria-label', 'Diminuir ' + n);
