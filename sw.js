@@ -2,38 +2,39 @@
    a versão nova é baixada inteira em segundo plano e só entra quando todos os arquivos conferem.
    VERSAO e ARQUIVOS são gerados por publicar.js a cada versão: não edite à mão. Mudou qualquer
    arquivo do app, rode publicar.js de novo, senão a conferência recusa a versão. */
-const VERSAO = 'ritmo-v40';
+const VERSAO = 'ritmo-v42';
 const ARQUIVOS = {
-  'index.html': 'fd2a24b3132ac253',
+  'index.html': '33b98964789679b5',
   'manifest.webmanifest': 'ee5634dcc9f99b7c',
   'icon-180.png': '6e459e4094654573',
   'icon-512.png': 'b628bda8a953499f',
   'css/corpo.css': '0e43ef13f8e6671e',
-  'css/escada.css': '78670fcbd554b3aa',
+  'css/escada.css': 'dc94620df844165c',
   'css/estilo.css': '6baf1df851664481',
   'css/leitura.css': '2fe6b4147b16f20c',
   'css/nutricao.css': 'fae9e12fbcbb6bf8',
   'css/planos.css': '422207baef925b52',
-  'css/rua.css': '93e14f5574954c00',
-  'js/app.js': '7ce2fdfbdb8e8431',
+  'css/rua.css': '17831f5ba32ac764',
+  'js/andamento.js': 'df36b292cf81bb3a',
+  'js/app.js': 'cb61c01822b77518',
   'js/casa.js': 'e01fe42ab86118da',
-  'js/comum.js': '9942183c0b872196',
+  'js/comum.js': '52a73c86ef3a3faf',
   'js/config.js': '3c42c453f6fe0a0d',
   'js/corpo.js': 'd4ebf5adc4252e6e',
-  'js/escada.js': '0dd47f32bceadb99',
-  'js/esteira.js': '96c54c1de3d36ccd',
+  'js/escada.js': 'cb6bb9160cd3e470',
+  'js/esteira.js': '30a991ceed0570ce',
   'js/estimar.js': '001afa806b02c910',
   'js/gasto.js': 'e22406210e2ce16f',
-  'js/leitura.js': '01d2013e57f9f5e2',
+  'js/leitura.js': '8d86adc6bd36672a',
   'js/montar.js': 'f6c82d44a671f5d7',
-  'js/musculacao.js': '8c9550ea334b9d54',
+  'js/musculacao.js': 'b56f53dbad7c0bb8',
   'js/musicas.js': '201a052f4eece5ff',
   'js/nutricao.js': 'e518f410434fef60',
   'js/plano10k.js': '328e8506f55ae2bf',
   'js/planos.js': '7966131b9e7aa0bf',
-  'js/rua.js': '31707263a492a746',
+  'js/rua.js': '4aaab0537b3f9210',
   'js/spotify.js': '688492fadefeb5de',
-  'js/variacoes.js': '5aa79abfbb1c5f51'
+  'js/variacoes.js': 'ce5accd896a35397'
 };
 const FONTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const CACHE_FONTES = 'ritmo-fontes';      // não muda com a versão: as letras não são baixadas de novo
