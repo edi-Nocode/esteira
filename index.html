@@ -31,13 +31,13 @@
 #abertura rect:nth-child(2){animation-delay:.85s} #abertura rect:nth-child(3){animation-delay:1s} #abertura rect:nth-child(4){animation-delay:1.15s}
 @keyframes abre{to{transform:scaleY(.55)}}
 </style>
-<link rel="stylesheet" href="css/estilo.css?v=44">
-<link rel="stylesheet" href="css/leitura.css?v=44">
-<link rel="stylesheet" href="css/nutricao.css?v=44">
-<link rel="stylesheet" href="css/corpo.css?v=44">
-<link rel="stylesheet" href="css/rua.css?v=44">
-<link rel="stylesheet" href="css/planos.css?v=44">
-<link rel="stylesheet" href="css/escada.css?v=44">
+<link rel="stylesheet" href="css/estilo.css?v=45">
+<link rel="stylesheet" href="css/leitura.css?v=45">
+<link rel="stylesheet" href="css/nutricao.css?v=45">
+<link rel="stylesheet" href="css/corpo.css?v=45">
+<link rel="stylesheet" href="css/rua.css?v=45">
+<link rel="stylesheet" href="css/planos.css?v=45">
+<link rel="stylesheet" href="css/escada.css?v=45">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
 </head>
 <body>
@@ -68,24 +68,11 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
   <div class="wrap" style="gap:20px">
     <section id="h-plano" aria-label="Planos personalizados"></section>
     <section id="h-escada" aria-label="Escada"></section>
-    <div>
-      <p class="muted" style="margin:0;font-size:14px">HIT na esteira</p>
-      <div class="cond" style="font-weight:700;font-size:40px;line-height:1.05;margin-top:2px">Monte o treino de hoje</div>
-    </div>
-    <section aria-labelledby="h-dur" style="display:flex;flex-direction:column;gap:10px">
-      <h2 id="h-dur">Duração</h2>
-      <div class="seg-ctl" role="radiogroup" aria-labelledby="h-dur" id="h-duracoes" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
-    </section>
-    <section aria-labelledby="h-niv" style="display:flex;flex-direction:column;gap:10px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2 id="h-niv">Nível</h2><span class="muted" style="font-size:12px" id="h-cat"></span></div>
-      <div id="h-niveis" style="display:flex;flex-direction:column;gap:10px"></div>
-      <div id="h-meus" class="v-meus"></div>
-    </section>
+    <section id="h-hit" class="h-sec" aria-label="Esteira"></section>
+    <section class="h-sec" aria-label="Rua"><h2>Rua</h2><button class="pn-ini" id="h-rua" onclick="go('rua')"><span class="nv-txt"><b>Corrida na rua</b><span class="small muted">Teste do GPS: pace e distância</span></span><span aria-hidden="true" style="flex:none">›</span></button></section>
     <div id="h-teste"></div>
     <div id="h-ler"></div>
     <div id="h-ultimo"></div>
-    <button class="lista-link" id="h-rua" onclick="go('rua')"><span><b>Corrida na rua</b><small class="muted">Teste do GPS: pace e distância</small></span><span aria-hidden="true" style="flex:none">›</span></button>
-    <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="carregarCatalogo(true)">↻ Atualizar do banco</button><span class="small" id="h-status"></span></div>
     <p class="small muted" data-fila style="display:none;margin:0"></p>
     <p class="muted small" id="spot-resumo" style="margin:0"></p>
   </div>
@@ -115,6 +102,26 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
       <button onclick="document.getElementById('ru-confirma').style.display='none'">Continuar correndo</button>
       <button class="fim" onclick="terminarRua()">Terminar</button>
     </div>
+  </div>
+</section>
+
+<!-- HIT NA ESTEIRA: duração e nível -->
+<section class="screen" id="s-hit">
+  <header>
+    <button class="ico" onclick="irAba('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>HIT na esteira</h1>
+  </header>
+  <div class="wrap" style="gap:20px">
+    <section aria-labelledby="h-dur" style="display:flex;flex-direction:column;gap:10px">
+      <h2 id="h-dur">Duração</h2>
+      <div class="seg-ctl" role="radiogroup" aria-labelledby="h-dur" id="h-duracoes" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+    </section>
+    <section aria-labelledby="h-niv" style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h2 id="h-niv">Nível</h2><span class="muted" style="font-size:12px" id="h-cat"></span></div>
+      <div id="h-niveis" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div id="h-meus" class="v-meus"></div>
+    </section>
+    <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="carregarCatalogo(true)">↻ Atualizar do banco</button><span class="small" id="h-status"></span></div>
   </div>
 </section>
 
@@ -158,7 +165,7 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
 <!-- RESUMO -->
 <section class="screen" id="s-resumo">
   <header>
-    <button class="ico" onclick="String(atual).startsWith('plano:')?go('plano'):go('home')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="ico" onclick="String(atual).startsWith('plano:')?go('plano'):go('hit')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div style="flex:1;min-width:0"><p class="muted" style="margin:0;font-size:13px" id="r-sub"></p><h1 id="r-titulo"></h1></div>
     <button class="ico" id="r-lapis" onclick="abrirEditor()" aria-label="Editar etapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
   </header>
@@ -308,7 +315,7 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px" id="c-versao">v44</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px" id="c-versao">v45</span>
   </header>
   <div class="wrap">
     <p class="small err" id="c-incompleta" style="display:none;margin:0"></p>
@@ -705,26 +712,26 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
   <span class="muted">Você continua de onde parou.</span>
 </div>
 
-<script src="js/comum.js?v=44"></script>
-<script src="js/musicas.js?v=44"></script>
-<script src="js/esteira.js?v=44"></script>
-<script src="js/variacoes.js?v=44"></script>
-<script src="js/spotify.js?v=44"></script>
-<script src="js/config.js?v=44"></script>
-<script src="js/musculacao.js?v=44"></script>
-<script src="js/leitura.js?v=44"></script>
-<script src="js/nutricao.js?v=44"></script>
-<script src="js/montar.js?v=44"></script>
-<script src="js/estimar.js?v=44"></script>
-<script src="js/casa.js?v=44"></script>
-<script src="js/gasto.js?v=44"></script>
-<script src="js/corpo.js?v=44"></script>
-<script src="js/mapa.js?v=44"></script>
-<script src="js/rua.js?v=44"></script>
-<script src="js/escada.js?v=44"></script>
-<script src="js/andamento.js?v=44"></script>
-<script src="js/plano10k.js?v=44"></script>
-<script src="js/planos.js?v=44"></script>
-<script src="js/app.js?v=44"></script>
+<script src="js/comum.js?v=45"></script>
+<script src="js/musicas.js?v=45"></script>
+<script src="js/esteira.js?v=45"></script>
+<script src="js/variacoes.js?v=45"></script>
+<script src="js/spotify.js?v=45"></script>
+<script src="js/config.js?v=45"></script>
+<script src="js/musculacao.js?v=45"></script>
+<script src="js/leitura.js?v=45"></script>
+<script src="js/nutricao.js?v=45"></script>
+<script src="js/montar.js?v=45"></script>
+<script src="js/estimar.js?v=45"></script>
+<script src="js/casa.js?v=45"></script>
+<script src="js/gasto.js?v=45"></script>
+<script src="js/corpo.js?v=45"></script>
+<script src="js/mapa.js?v=45"></script>
+<script src="js/rua.js?v=45"></script>
+<script src="js/escada.js?v=45"></script>
+<script src="js/andamento.js?v=45"></script>
+<script src="js/plano10k.js?v=45"></script>
+<script src="js/planos.js?v=45"></script>
+<script src="js/app.js?v=45"></script>
 </body>
 </html>
