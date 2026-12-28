@@ -61,6 +61,7 @@ function go(s){
   document.getElementById('s-'+s).classList.add('on');
   window.scrollTo(0,0);
   if(s==='home') renderHome();
+  if(s==='hit') renderHit();
   if(s==='params') renderParams();
   if(s==='config') renderConfig();
   if(s==='musicas') renderMusicas();

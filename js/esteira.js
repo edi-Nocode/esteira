@@ -15,7 +15,7 @@ async function carregarCatalogo(avisar){
       : `<span class="err">${esc(e.message)}</span>`;
   }
   const ativa = document.querySelector('.screen.on');
-  if(ativa){ const id = ativa.id.slice(2); if(['home','params','config'].includes(id)) go(id); }
+  if(ativa){ const id = ativa.id.slice(2); if(['home','hit','params','config'].includes(id)) go(id); }
 }
 const velDe = (nivel, esf) => {
   const v = catalogo && catalogo.velocidades.find(x => x.nivel === nivel && x.esforco === esf);
@@ -35,9 +35,14 @@ function situacao(t){
   return { ok: !msgs.length, msgs, tot };
 }
 
-/* ---------- início: duração + nível ---------- */
-function renderHome(){
-  document.getElementById('h-nav').innerHTML = navInferior('home');
+/* ---------- HIT na esteira: duração + nível ---------- */
+/* cartão do início: mostra a última escolha, se ela ainda puder ser feita */
+function htmlHitInicio(){
+  const t = catalogo && catalogo.treinos.find(x => x.duracao_min === durSel && x.nivel === nivelSel);
+  const sub = t && situacao(t).ok ? `${durSel} min · nível ${nivelSel}, ${esc(nivelInfo(nivelSel).nome)}` : '10, 15 ou 25 min · escolha o nível';
+  return `<h2>Esteira</h2><button class="pn-ini" onclick="go('hit')"><span class="nv-txt"><b>HIT na esteira</b><span class="small muted">${sub}</span></span><span aria-hidden="true" style="flex:none">›</span></button>`;
+}
+function renderHit(){
   document.getElementById('h-duracoes').innerHTML = [10, 15, 25].map(d =>
     `<button role="radio" aria-checked="${d===durSel}" onclick="escolherDur(${d})"><span class="cond" style="font-weight:700;font-size:28px">${d}</span> <span style="font-size:13px">min</span></button>`).join('');
   const h = document.getElementById('h-cat');
@@ -62,9 +67,15 @@ function renderHome(){
           <span class="spark perfil" aria-hidden="true">${barrasPerfil(segs)}</span></button>`;
     }).join('');
   }
+  document.getElementById('h-meus').innerHTML = htmlSalvosEsteira(durSel);
+}
+
+/* ---------- início ---------- */
+function renderHome(){
+  document.getElementById('h-nav').innerHTML = navInferior('home');
   document.getElementById('h-plano').innerHTML = htmlPlanoInicio();
   document.getElementById('h-escada').innerHTML = htmlEscadaInicio();
-  document.getElementById('h-meus').innerHTML = htmlSalvosEsteira(durSel);
+  document.getElementById('h-hit').innerHTML = htmlHitInicio();
   document.getElementById('h-teste').innerHTML = htmlSalvarTeste(false);
   document.getElementById('h-ler').innerHTML = htmlContinuarLendo();
   const u = store.get('ultimo', null);
@@ -75,7 +86,7 @@ function renderHome(){
   document.getElementById('spot-resumo').innerHTML = sp ? '' :
     `Spotify não conectado. <a href="#" onclick="go('config');return false" style="color:var(--acc-txt)">Conectar</a>`;
 }
-function escolherDur(d){ durSel = d; store.set('dur_sel', d); renderHome(); }
+function escolherDur(d){ durSel = d; store.set('dur_sel', d); renderHit(); }
 function escolherNivel(n, id){ nivelSel = n; store.set('nivel_sel', n); abrir(id); }
 
 function abrir(id){

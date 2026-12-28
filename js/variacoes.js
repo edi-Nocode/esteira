@@ -38,7 +38,7 @@ async function enviarVars(){
 /* o banco respondeu a um pedido feito em t0: o que foi enviado antes disso já está lá */
 function conferirVars(t0){
   store.set('esteira_vars', varsL().filter(v => !v.enviadoEm || v.enviadoEm > t0));
-  if(naTela('home') && !document.querySelector('#s-home input:focus')) renderHome();
+  if(naTela('home') && !document.querySelector('#s-home input:focus')) renderHome(); if(naTela('hit')) renderHit();
 }
 addEventListener('online', enviarVars);
 
@@ -89,7 +89,7 @@ function renomearVar(){
 function excluirVar(){
   const v = variacoes().find(x => x.id === atual);
   if(!confirm(`Excluir o treino "${v.nome}"? As corridas já feitas continuam registradas.`)) return;
-  teste = null; guardarVar({ ...v, apagado: true }); go('home'); toast('Treino excluído.');
+  teste = null; guardarVar({ ...v, apagado: true }); go('hit'); toast('Treino excluído.');
 }
 
 /* ---------- tela de ajuste ---------- */
@@ -177,7 +177,7 @@ function salvarTeste(){
   if(igual && !confirm(`Já existe o treino "${igual.nome}". Substituir por este?`)) return;
   document.activeElement.blur();
   guardarVar({ ...p, nome, id: igual ? igual.id : uuidL() });
-  store.del('esteira_teste'); toast(`Salvo em "Meus treinos", nos treinos de ${p.duracao_min} min.`, 4500);
+  store.del('esteira_teste'); toast(`Salvo em "HIT na esteira", nos treinos de ${p.duracao_min} min.`, 4500);
   if(naTela('home')) renderHome(); else pintarSalvar();
 }
 function descartarTeste(){ if(confirm('Descartar este treino ajustado? A corrida continua registrada.')){ store.del('esteira_teste'); renderHome(); } }
