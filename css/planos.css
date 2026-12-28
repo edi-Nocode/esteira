@@ -1,7 +1,7 @@
 /* Ritmo · Planos personalizados */
 .pn-barra{display:block;height:6px;border-radius:3px;background:rgba(127,122,112,.28);overflow:hidden}
 .pn-barra i{display:block;height:100%;border-radius:3px;background:#2E9C8F}
-#h-plano{display:flex;flex-direction:column;gap:10px}
+#h-plano,.h-sec{display:flex;flex-direction:column;gap:10px}
 .pn-ini{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:var(--card);width:100%;text-align:left}
 .pn-ini .pn-barra{margin-top:6px}
 .pn-prox{display:flex;flex-direction:column;gap:6px;padding:18px 16px 16px;border-radius:18px;background:var(--ink);color:#fff}
