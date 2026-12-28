@@ -1,5 +1,5 @@
 /* Ritmo · Corrida na rua: teste do GPS
-   Mede distância e pace pelo GPS do aparelho. O trajeto não é guardado nem enviado: fica só o resumo, neste aparelho. */
+   Mede distância e pace pelo GPS do aparelho. O resumo e o trajeto da última corrida ficam só neste aparelho. No fim, o mapa (js/mapa.js) pede ao OpenStreetMap as imagens da região. */
 const RUA_PRECISAO = 35;      // metros: leitura pior que isso não entra na conta
 const RUA_VEL_MAX = 10;       // m/s (36 km/h): acima disso é salto do GPS
 const RUA_JANELA = 15;        // segundos usados no pace de agora
@@ -20,7 +20,9 @@ function metrosEntre(a, b){
 
 /* ---------- conta da corrida (sem tela, para poder ser testada) ---------- */
 function novaMedida(inicio, ancora){
-  return { inicio, ancora: ancora || null, metros: 0, kms: [], janela: [], saltos: 0, leituras: 0, usadas: 0, ruins: 0, somaPrec: 0, ultima: inicio, maiorFalha: 0 };
+  const m = { pontos: [], inicio, ancora: ancora || null, metros: 0, kms: [], janela: [], saltos: 0, leituras: 0, usadas: 0, ruins: 0, somaPrec: 0, ultima: inicio, maiorFalha: 0 };
+  if(ancora) anotarPonto(m, ancora);
+  return m;
 }
 function medirRua(m, p){            // p = { lat, lon, prec, vel (m/s ou null), t (ms) }
   if(p.t <= m.ultima && m.leituras) return;
@@ -28,13 +30,13 @@ function medirRua(m, p){            // p = { lat, lon, prec, vel (m/s ou null), 
   m.maiorFalha = Math.max(m.maiorFalha, (p.t - m.ultima) / 1000); m.ultima = p.t;
   if(p.prec > RUA_PRECISAO){ m.ruins++; return; }
   m.usadas++;
-  if(!m.ancora) m.ancora = p;
+  if(!m.ancora){ m.ancora = p; anotarPonto(m, p); }
   const d = metrosEntre(m.ancora, p), dt = (p.t - m.ancora.t) / 1000;
   // só soma depois de sair da margem de erro: parado, o ponto do GPS "passeia" e inflaria a distância
   if(d >= Math.max(5, p.prec / 2) && !(p.vel != null && p.vel < .3)){
-    if(dt <= 0 || d / dt > RUA_VEL_MAX){ if(++m.saltos % 5 === 0) m.ancora = p; }   // salto; se insistir, recomeça dali sem somar
+    if(dt <= 0 || d / dt > RUA_VEL_MAX){ if(++m.saltos % 5 === 0){ m.ancora = p; anotarPonto(m, p, 2); } }   // salto; se insistir, recomeça dali sem somar
     else{
-      const antes = m.metros; m.metros += d;
+      const antes = m.metros; m.metros += d; anotarPonto(m, p, dt > 20 && d > 40 ? 1 : 0);
       for(let k = Math.floor(antes / 1000) + 1; k * 1000 <= m.metros; k++)
         m.kms.push((m.ancora.t + (k * 1000 - antes) / d * (p.t - m.ancora.t) - m.inicio) / 1000);
       m.ancora = p;
@@ -117,7 +119,7 @@ function comecarRua(){
 }
 function resumoRua(parcial){
   const m = RU.m, s = (Date.now() - m.inicio) / 1000;
-  return { em: m.inicio, s, metros: m.metros, kms: m.kms, leituras: m.leituras, usadas: m.usadas, ruins: m.ruins, saltos: m.saltos,
+  return { em: m.inicio, s, metros: m.metros, pontos: m.pontos, kms: m.kms, leituras: m.leituras, usadas: m.usadas, ruins: m.ruins, saltos: m.saltos,
     prec: m.leituras ? m.somaPrec / m.leituras : null, falha: Math.max(m.maiorFalha, (Date.now() - m.ultima) / 1000),
     fora: RU.fora + (RU.foraDesde ? (Date.now() - RU.foraDesde) / 1000 : 0), saidas: RU.saidas, acesa: !RU.apagou, instalado: naTelaInicio(), parcial, ...(ruaPlano ? { plano: ruaPlano.id, marcas: RU.guia.marcas } : {}) };
 }
@@ -204,15 +206,15 @@ function renderRua(){
     const u = store.get('rua_ultimo', null);
     if(ruaPlano){
       el.innerHTML = `${htmlTreinoRua(ruaPlano)}${u && u.parcial && u.plano === ruaPlano.id && !u.registrado ? `<button class="lista-link" style="border:2px solid var(--ink)" onclick="RU={fase:'fim',r:store.get('rua_ultimo')};renderRua()"><span><b>Corrida interrompida</b><small class="muted">O app fechou antes do fim: ${kmTxt(u.metros)} km em ${tempoRua(u.s)}. Toque para ver e guardar.</small></span><span aria-hidden="true" style="flex:none">›</span></button>` : ''}
-        ${htmlRegistro(ruaPlano)}<p class="small muted" style="margin:0">Corra com o Ritmo aberto. Se você bloquear o celular ou abrir outro app, o GPS para até você voltar. O trajeto não é guardado.</p>`;
+        ${htmlRegistro(ruaPlano)}<p class="small muted" style="margin:0">Corra com o Ritmo aberto. Se você bloquear o celular ou abrir outro app, o GPS para até você voltar. No fim aparece o mapa do trajeto.</p>`;
       pe.innerHTML = '<button class="btn-main" onclick="procurarSinal()">Ligar GPS</button>'; return;
     }
     el.innerHTML = `<section class="card"><b>Primeiro, um teste curto</b>
         <span class="small">Vá para um lugar aberto, toque em "Ligar GPS" e permita a localização. Depois corra ou caminhe por uns 10 minutos com o Ritmo aberto.</span>
         <span class="small">O Ritmo mantém a tela acesa. Se você bloquear o celular ou abrir outro app, o GPS para até você voltar.</span>
-        <span class="small muted">O trajeto não é guardado. Este teste ainda não entra no gasto do dia.</span></section>
+        <span class="small muted">No fim aparece o mapa do trajeto, que fica guardado só neste aparelho até a próxima corrida. Esta corrida ainda não entra no gasto do dia.</span></section>
       ${naTelaInicio() ? '' : '<section class="card"><b>Você está no navegador</b><span class="small">Para o teste valer, abra o Ritmo pelo ícone da Tela de Início.</span></section>'}
-      ${u ? `<button class="lista-link" onclick="RU={fase:'fim',r:store.get('rua_ultimo')};renderRua()"><span><b>Último teste</b><small class="muted">${kmTxt(u.metros)} km em ${tempoRua(u.s)}</small></span><span aria-hidden="true" style="flex:none">›</span></button>` : ''}`;
+      ${u ? `<button class="lista-link" onclick="RU={fase:'fim',r:store.get('rua_ultimo')};renderRua()"><span><b>Última corrida</b><small class="muted">${kmTxt(u.metros)} km em ${tempoRua(u.s)}</small></span><span aria-hidden="true" style="flex:none">›</span></button>` : ''}`;
     pe.innerHTML = '<button class="btn-main" onclick="procurarSinal()">Ligar GPS</button>';
     return;
   }
@@ -235,6 +237,7 @@ function renderRua(){
   el.innerHTML = `${r.parcial ? '<p class="small muted" style="margin:0">O app fechou antes do fim. Estes são os últimos dados guardados.</p>' : ''}${tp ? htmlFimRua(r, tp) : ''}
     <section class="card"><div class="ru-tres">
       <div><b>${kmTxt(r.metros)}</b><span>km</span></div><div><b>${tempoRua(r.s)}</b><span>tempo</span></div><div><b>${paceTxt(r.metros >= 50 ? r.s / r.metros * 1000 : NaN)}</b><span>pace médio /km</span></div></div></section>
+    ${htmlMapa(r)}
     ${r.kms.length ? `<section class="card"><b>Pace por km</b>${r.kms.map((k, i) => linhaRua('Km ' + (i + 1), paceTxt(ant(i)))).join('')}</section>` : ''}
     <section class="card"><b>Como o GPS se saiu</b>
       ${linhaRua('Leituras usadas', r.usadas + ' de ' + r.leituras, r.leituras > 0 && r.usadas / r.leituras > .8)}
