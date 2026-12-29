@@ -143,9 +143,9 @@
   .m-serie span{font-size:12px;font-weight:600}.m-serie b{font-family:var(--cond);font-weight:700;font-size:20px}
   .m-serie.feita{background:#2E9C8F;border-color:#2E9C8F;color:#fff}
   .m-serie.agora{background:var(--card);border-color:var(--ink);color:var(--txt)}
-  .m-steppers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .m-steppers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .m-steppers>div{background:var(--bg);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
-  .m-steppers .row{justify-content:space-between}.m-steppers b{font-size:28px}
+  .m-steppers .row{justify-content:space-between;gap:2px}.m-steppers b{font-size:28px}
   .m-step{width:44px;height:44px;border-radius:22px;background:var(--card);font-size:22px;font-weight:700}
   .m-descanso{background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
   .m-fim-ex{list-style:none;margin:0;padding:0;background:#23262D;border-radius:14px;overflow:hidden}
@@ -172,3 +172,10 @@
   #nova{display:none;position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 24px);padding:4px 4px 4px 16px;border-radius:16px;background:var(--ink);color:#fff;font-size:14px}
   body:has(.screen.on .nav-inf) #nova.tem{display:flex}
   #nova button{min-height:44px;min-width:44px;padding:0 10px;font-weight:700}
+
+  /* ---------- cronômetro das séries de tempo ---------- */
+  .m-crono{background:var(--ink);color:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;text-align:center}
+  .m-crono>span{font-size:16px;font-weight:600;color:#C9CCD3}
+  .m-crono>b{font-size:88px;line-height:.95;color:#F2B84B;font-variant-numeric:tabular-nums}.m-crono.vale>b{color:#fff}
+  .m-crono-trilho{height:8px;background:#2E3138;border-radius:4px;overflow:hidden}.m-crono-trilho i{display:block;height:100%;background:#F2B84B}.m-crono.vale i{background:#2E9C8F}
+  .m-crono .btn{flex:1;min-height:52px;background:transparent;color:#fff;border-color:#3A3E47}.m-crono .btn.forte{background:#fff;color:#16181D;border-color:#fff}
