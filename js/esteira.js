@@ -265,6 +265,7 @@ function atualizar(){
     return;
   }
   if(cont.style.display !== 'none'){ cont.style.display = 'none'; bip(988, .35); falar('Valendo!'); }
+  if(!run.zap){ run.zap = true; avisarInicio('aerobico', 'aerobico-' + Math.round(run.inicio), document.getElementById('t-titulo').textContent, Date.now() - el * 1000); }
   if(el >= run.total){ fim(); return; }
   let ac = 0, idx = 0;
   for(; idx<run.segs.length; idx++){ if(el < ac + run.segs[idx].dur) break; ac += run.segs[idx].dur; }

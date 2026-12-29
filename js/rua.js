@@ -109,6 +109,7 @@ function comecarRua(){
   if(!f || f.prec > RUA_PRECISAO) return;
   RU.fase = 'corrida'; RU.m = novaMedida(agora, agora - f.t < 5000 ? { ...f, t: agora } : null);
   RU.guia = ruaPlano ? { blocos: ruaPlano.blocos, i: 0, iniM: 0, iniT: agora, marcas: [], kms: 0 } : null; desbloquearAudio();
+  avisarInicio('aerobico', 'rua-' + agora, ruaPlano ? 'Corrida na rua · ' + ruaPlano.nome : 'Corrida na rua', agora);
   RU.fora = 0; RU.foraDesde = null; RU.saidas = 0; RU.apagou = !telaAcesa(); RU.salvo = agora;
   RU.relogio = setInterval(() => {
     if(!telaAcesa() && document.visibilityState === 'visible') RU.apagou = true;

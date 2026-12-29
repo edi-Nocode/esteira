@@ -58,6 +58,7 @@ function renderConfig(){
   const eb = document.getElementById('c-est-banco'); eb.textContent = !temChave ? 'Sem chave' : (catalogo ? 'Conectado' : 'Sem resposta'); eb.classList.toggle('on', temChave && !!catalogo);
   const es = document.getElementById('c-est-spot'); es.textContent = conectado ? 'Conectado' : 'Desconectado'; es.classList.toggle('on', conectado);
   mostrarPendente();
+  renderZap();
 }
 
 /* ---------- login pendente / retorno manual ---------- */

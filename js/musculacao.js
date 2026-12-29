@@ -371,6 +371,7 @@ function comecarTreino(id, casa){
       carga_kg: e.carga_kg ?? ultimaCarga(e.exercicio_id), feitas: [] })) };
   ses.repsProx = alvoDe(ses.exs[0]); ses.cargaProx = ses.exs[0].carga_kg;
   store.set('musc_sessao', ses);
+  avisarInicio('musculacao', ses.cliente_id, `Treino ${ses.letra} · ${ses.nome}${casa ? ' (em casa)' : ''}`, ses.inicio);
   desbloquearAudio(); pedirWakeLock();
   abrirSessao();
 }
