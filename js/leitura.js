@@ -492,7 +492,7 @@ function estadoDock(){
   if(run) return run.idx < 0 ? { tipo: 'nada' } : { tipo: 'esteira', idx: run.idx, pausa: !!run.pausadoEm };
   const ses = store.get('musc_sessao', null); if(!ses) return { tipo: 'nada' };
   const e = ses.exs[ses.atual];
-  return { tipo: ses.descanso ? 'descanso' : ses.exs.every(x => x.feitas.length >= x.series) ? 'acabou' : 'serie', ses, e, sig: [ses.cliente_id, ses.atual, e.feitas.length, e.series, ses.repsProx, ses.cargaProx, seriesFeitas(ses)].join() };
+  return { tipo: ses.crono ? 'crono' : ses.descanso ? 'descanso' : ses.exs.every(x => x.feitas.length >= x.series) ? 'acabou' : 'serie', ses, e, sig: [ses.cliente_id, ses.atual, e.feitas.length, e.series, ses.repsProx, ses.cargaProx, seriesFeitas(ses), ses.crono && ses.crono.fase + ses.crono.lado].join() };
 }
 function tickDock(){
   const d = estadoDock(), box = document.getElementById('lr-dock'), sig = [d.tipo, d.sig, d.idx, d.pausa].join('|');
@@ -509,6 +509,9 @@ function tickDock(){
     const x = d.ses.descanso, r = Math.max(0, Math.ceil((x.fim - Date.now()) / 1000));
     document.getElementById('ld-resta').textContent = mmss(r).replace(/^0(\d):/, '$1:');
     document.getElementById('ld-barra').style.width = Math.min(100, (1 - r / x.total) * 100) + '%';
+  }else if(d.tipo === 'crono'){
+    document.getElementById('ld-resta').textContent = mmss(cronoResta(d.ses.crono)).replace(/^0(\d):/, '$1:');
+    document.getElementById('ld-barra').style.width = cronoPct(d.ses.crono) + '%';
   }else if(d.tipo === 'esteira'){
     const el = decorrido(); let ac = 0; for(let i = 0; i < run.idx; i++) ac += run.segs[i].dur;
     const s = run.segs[run.idx], r = s.dur - (el - ac);
@@ -520,14 +523,16 @@ function tickDock(){
 }
 let lrPulou = false;
 function htmlDockMusc(d){
-  const { ses, e } = d, ex = exDe(e.exercicio_id), g = grupoDe(ex.grupo), n = e.feitas.length;
+  const { ses, e } = d, ex = exDe(e.exercicio_id), g = grupoDe(ex.grupo), n = e.feitas.length, tempo = ehTempo(e);
   const topo = (sub) => `<button class="ld-topo" onclick="abrirTreinoL()" aria-label="Abrir o treino: ${esc(ex.nome)}"><i style="background:${g[1]}"></i><span><b>${esc(ex.nome)}</b><small>${sub}</small></span>${icoL('<path d="M6 15l6-6 6 6"/>')}</button>`;
   const pontos = `<div class="ld-series" aria-hidden="true">${Array.from({ length: e.series }, (_, k) => `<i class="${k < n ? 'ok' : k === n ? 'agora' : ''}"></i>`).join('')}</div>`;
-  const serie = `Série ${Math.min(n + 1, e.series)} de ${e.series} · ${ses.cargaProx == null ? ses.repsProx + ' repetições' : `${ses.repsProx} × ${kg(ses.cargaProx)}`}`;
+  const serie = `Série ${Math.min(n + 1, e.series)} de ${e.series} · ${tempo ? textoFeita(e, ses.repsProx, ses.cargaProx) : ses.cargaProx == null ? ses.repsProx + ' repetições' : `${ses.repsProx} × ${kg(ses.cargaProx)}`}`;
   if(d.tipo === 'acabou') return `<div class="ld">${topo(`${seriesFeitas(ses)} séries feitas`)}${pontos}<div class="ld-acoes"><span style="flex:1;font-weight:600">Treino completo</span><button class="amb" onclick="finalizarTreinoM()">Finalizar treino</button></div></div>`;
+  if(d.tipo === 'crono') return `<div class="ld">${topo(serie)}<div class="ld-series"><span class="ld-trilho"><i id="ld-barra"></i></span></div>
+    <div class="ld-acoes" role="timer" aria-label="Cronômetro da série"><span class="ld-desc"><small>${cronoNome(ses.crono)}</small><b class="cond" id="ld-resta"></b></span><button onclick="avancarCrono();tickDock()">${ses.crono.fase === 'vale' ? 'Parar' : 'Começar já'}</button></div></div>`;
   if(d.tipo === 'descanso') return `<div class="ld">${topo((n ? '' : 'A seguir · ') + serie)}<div class="ld-series"><span class="ld-trilho"><i id="ld-barra"></i></span></div>
     <div class="ld-acoes" role="timer" aria-label="Descanso"><span class="ld-desc"><small>Descanso</small><b class="cond" id="ld-resta"></b></span><button onclick="maisDescanso(15)">+15 s</button><button onclick="lrPulou=true;pularDescanso();tickDock()">Pular</button></div></div>`;
-  return `<div class="ld">${topo(serie)}${pontos}<div class="ld-acoes">${n >= e.series ? '<span style="flex:1">Exercício concluído</span><button onclick="abrirTreinoL()">Escolher o próximo</button>' : `<button class="amb" style="flex:1" onclick="concluirSerie();tickDock()">Concluir série ${n + 1}</button>`}</div></div>`;
+  return `<div class="ld">${topo(serie)}${pontos}<div class="ld-acoes">${n >= e.series ? '<span style="flex:1">Exercício concluído</span><button onclick="abrirTreinoL()">Escolher o próximo</button>' : `<button class="amb" style="flex:1" onclick="${tempo ? 'iniciarCrono' : 'concluirSerie'}();tickDock()">${tempo ? 'Iniciar' : 'Concluir'} série ${n + 1}</button>`}</div></div>`;
 }
 function htmlDockEsteira(d){
   const s = run.segs[d.idx], p = run.segs[d.idx + 1];
@@ -541,7 +546,7 @@ function abrirTreinoL(){
   const e = ses.exs[ses.atual], cheio = e.feitas.length >= e.series;
   const passoL = (nome, campo, v) => `<div><small>${nome}</small><div class="row"><button aria-label="Menos ${nome}" onclick="passo('${campo}',-1);tickDock()">−</button><b class="cond">${v}</b><button aria-label="Mais ${nome}" onclick="passo('${campo}',1);tickDock()">+</button></div></div>`;
   folha('treino', `Treino ${esc(ses.letra)} · ${ses.atual + 1} de ${ses.exs.length}`, `
-    ${cheio ? '' : `<div class="lr-passos">${passoL('Repetições', 'reps', ses.repsProx)}${passoL('Carga (kg)', 'carga', ses.cargaProx == null ? '—' : fmtNum(ses.cargaProx))}</div>`}
+    ${cheio || ses.crono ? '' : `<div class="lr-passos">${passoL(ehTempo(e) ? 'Tempo (s)' : 'Repetições', 'reps', ses.repsProx)}${passoL('Carga (kg)', 'carga', ses.cargaProx == null ? '—' : fmtNum(ses.cargaProx))}</div>`}
     <div class="lr-exs">${ses.exs.map((x, i) => { const xe = exDe(x.exercicio_id); return `<button ${i === ses.atual ? 'aria-current="true"' : ''} onclick="irParaEx(${i});tickDock()"><i style="background:${grupoDe(xe.grupo)[1]}"></i><span>${esc(xe.nome)}</span><small>${x.feitas.length} de ${x.series}</small></button>`; }).join('')}</div>
     <div class="row">${e.feitas.length ? '<button class="lr-btn" onclick="desfazerSerie();lrPulou=true;tickDock()">Desfazer série</button>' : ''}<button class="lr-btn" onclick="abrirSessao()">Ver tela do treino</button></div>`);
 }

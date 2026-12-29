@@ -203,7 +203,7 @@ function renderEdicao(){
         <button class="ico" style="width:40px;height:40px" aria-label="Subir" ${i ? '' : 'disabled'} onclick="moverEx(${i},-1)">↑</button><button class="ico" style="width:40px;height:40px" aria-label="Descer" ${i < n - 1 ? '' : 'disabled'} onclick="moverEx(${i},1)">↓</button><button class="ico" style="width:40px;height:40px;color:var(--acc-txt)" aria-label="Remover ${esc(ex.nome)}" onclick="removerEx(${i})">✕</button></div>
       <div class="m-campos">
         <label>Séries<input type="number" inputmode="numeric" min="1" max="10" value="${e.series}" onchange="editM.exercicios[${i}].series=Math.max(1,Math.min(10,parseInt(this.value)||3))"></label>
-        <label>Repetições<input value="${esc(e.reps)}" onchange="editM.exercicios[${i}].reps=this.value.trim()||'10'"></label>
+        <label>${ehTempo(e) ? 'Tempo' : 'Repetições'}<input value="${esc(textoReps(e))}" onchange="editM.exercicios[${i}].reps=normReps('${e.exercicio_id}',this.value)||'10';renderEdicao()"></label>
         <label>Descanso (s)<input type="number" inputmode="numeric" min="0" max="600" step="15" value="${e.descanso_s}" onchange="editM.exercicios[${i}].descanso_s=Math.max(0,Math.min(600,parseInt(this.value)||0))"></label>
         <label>Carga (kg)<input type="number" inputmode="decimal" min="0" step="0.5" value="${e.carga_kg ?? ''}" onchange="editM.exercicios[${i}].carga_kg=this.value===''?null:Number(this.value.replace(',','.'))"></label>
       </div></article>`;
@@ -245,7 +245,7 @@ function renderEscolher(){
 function escolherExercicio(id){
   if(escolhaPara === 'editar'){
     const ex = exDe(id);
-    editM.exercicios.push({ exercicio_id: id, series: 3, reps: ex.tipo === 'isolado' ? '10-12' : '8-12', descanso_s: ex.tipo === 'isolado' ? 60 : 90, carga_kg: null, tecnica: null });
+    editM.exercicios.push({ exercicio_id: id, series: 3, reps: sempreTempo(id) ? repsCasa(id) : ex.tipo === 'isolado' ? '10-12' : '8-12', descanso_s: ex.tipo === 'isolado' ? 60 : 90, carga_kg: null, tecnica: null });
     go('medit'); renderEdicao(); return;
   }
   // trocar dentro do treino em andamento (vale também para a ficha)
@@ -253,8 +253,8 @@ function escolherExercicio(id){
   const e = ses.exs[exCtx.sessao];
   if(e.feitas.length && !confirm('Este exercício já tem séries feitas. Trocar mesmo assim? As séries feitas serão descartadas.')) return;
   const antigo = e.exercicio_id;
-  Object.assign(e, { exercicio_id: id, feitas: [], carga_kg: ultimaCarga(id) ?? null }, ses.casa ? { reps: repsCasa(id) } : {});
-  if(ses.atual === exCtx.sessao){ ses.repsProx = alvoReps(e.reps); ses.cargaProx = e.carga_kg; }
+  Object.assign(e, { exercicio_id: id, feitas: [], carga_kg: ultimaCarga(id) ?? null }, ses.casa || sempreTempo(id) ? { reps: repsCasa(id) } : sempreTempo(antigo) ? { reps: '10-12' } : {});
+  if(ses.atual === exCtx.sessao){ ses.crono = null; ses.repsProx = alvoDe(e); ses.cargaProx = e.carga_kg; }
   store.set('musc_sessao', ses);
   atualizarFichaDaSessao(ses, antigo, id);
   exCtx = { id, sessao: exCtx.sessao };
@@ -282,7 +282,7 @@ function renderExercicio(){
   if(se){
     h += `<section class="card" aria-label="Plano neste treino"><div class="m-campos">
       <label>Séries<input type="number" inputmode="numeric" min="1" max="10" value="${se.series}" onchange="ajustarPlano('series',this.value)"></label>
-      <label>Repetições<input value="${esc(se.reps)}" onchange="ajustarPlano('reps',this.value)"></label>
+      <label>${ehTempo(se) ? 'Tempo' : 'Repetições'}<input value="${esc(textoReps(se))}" onchange="ajustarPlano('reps',this.value)"></label>
       <label>Descanso (s)<input type="number" inputmode="numeric" min="0" max="600" step="15" value="${se.descanso_s}" onchange="ajustarPlano('descanso_s',this.value)"></label>
       <label>Carga (kg)<input type="number" inputmode="decimal" min="0" step="0.5" value="${se.carga_kg ?? ''}" onchange="ajustarPlano('carga_kg',this.value)"></label></div>
       <span class="small muted">${ses.casa ? 'Vale só para o treino de hoje, em casa.' : 'Vale para este treino e fica salvo na ficha.'}</span></section>`;
@@ -298,7 +298,7 @@ function renderExercicio(){
       <div class="row small muted" style="justify-content:space-between"><span>${fmtNum(vals[0])} kg</span><span>${ev.length} treino(s)</span><span>${fmtNum(vals[vals.length - 1])} kg</span></div></section>`;
   }
   const ult = (M.ultimas || {})[ex.id];
-  if(ult) h += `<section class="card"><b style="font-size:15px">Última vez</b><span class="small">${ult.map(s => `${s[0] ?? '—'} × ${kg(s[1])}`).join(' · ')}</span></section>`;
+  if(ult) h += `<section class="card"><b style="font-size:15px">Última vez</b><span class="small">${ult.map(s => ehTempo(se || { exercicio_id: ex.id }) ? textoFeita({ exercicio_id: ex.id, reps: '1 s' }, s[0], s[1]) + (s[1] ? ' kg' : '') : `${s[0] ?? '—'} × ${kg(s[1])}`).join(' · ')}</span></section>`;
   const nota = (M.anotacoes || {})[ex.id] || '';
   h += `<section class="card"><label for="mx-nota" style="font-size:15px;font-weight:600">Minhas anotações</label><textarea id="mx-nota" rows="3" placeholder="Ex.: pegada na largura dos ombros, banco no furo 4">${esc(nota)}</textarea><button class="btn" onclick="salvarNota()">Salvar anotação</button></section>`;
   if(se) h += `<button class="btn" onclick="abrirEscolha('trocar')">Trocar por outro exercício</button>`;
@@ -308,12 +308,12 @@ function voltarDoExercicio(){ if(exCtx && exCtx.sessao != null) abrirSessao(); e
 function ajustarPlano(campo, v){
   const ses = store.get('musc_sessao', null); const e = ses.exs[exCtx.sessao];
   if(campo === 'series') e.series = Math.max(e.feitas.length || 1, Math.min(10, parseInt(v) || e.series));
-  else if(campo === 'reps') e.reps = String(v).trim() || e.reps;
+  else if(campo === 'reps') e.reps = normReps(e.exercicio_id, v) || e.reps;
   else if(campo === 'descanso_s') e.descanso_s = Math.max(0, Math.min(600, parseInt(v) || 0));
   else e.carga_kg = v === '' ? null : Number(String(v).replace(',', '.'));
   if(exCtx.sessao === ses.atual){                      // a próxima série já sai com o que foi alterado aqui
     if(campo === 'carga_kg') ses.cargaProx = e.carga_kg;
-    if(campo === 'reps') ses.repsProx = alvoReps(e.reps);
+    if(campo === 'reps') ses.repsProx = alvoDe(e);
   }
   store.set('musc_sessao', ses);
   atualizarFichaDaSessao(ses);
@@ -369,7 +369,7 @@ function comecarTreino(id, casa){
   const ses = { cliente_id: novoId('sessao'), treino_id: t.id, letra: t.letra, nome: t.nome, inicio: Date.now(), atual: 0, descanso: null, casa: !!casa,
     exs: lista.map(e => ({ exercicio_id: e.exercicio_id, series: e.series, reps: e.reps, descanso_s: e.descanso_s, tecnica: e.tecnica,
       carga_kg: e.carga_kg ?? ultimaCarga(e.exercicio_id), feitas: [] })) };
-  ses.repsProx = alvoReps(ses.exs[0].reps); ses.cargaProx = ses.exs[0].carga_kg;
+  ses.repsProx = alvoDe(ses.exs[0]); ses.cargaProx = ses.exs[0].carga_kg;
   store.set('musc_sessao', ses);
   desbloquearAudio(); pedirWakeLock();
   abrirSessao();
@@ -400,23 +400,23 @@ function renderSessao(){
     else h += `<button class="m-linha${completo ? ' feito' : ''}" onclick="irParaEx(${i})">
       <span class="m-check" aria-hidden="true">${completo ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg>' : ''}</span>
       <i class="m-cor" style="background:${xg[1]}" aria-hidden="true"></i>
-      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b style="font-size:15px;font-weight:600${completo ? ';text-decoration:line-through' : ''}">${esc(xe.nome)}</b><span class="small muted">${x.series} × ${esc(x.reps)} · ${kg(x.carga_kg)}${x.feitas.length && !completo ? ` · ${x.feitas.length} feita(s)` : ''}${completo ? ' · feito' : ''}</span></span></button>`;
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left"><b style="font-size:15px;font-weight:600${completo ? ';text-decoration:line-through' : ''}">${esc(xe.nome)}</b><span class="small muted">${x.series} × ${esc(textoReps(x))}${ehTempo(x) && x.carga_kg == null ? '' : ' · ' + kg(x.carga_kg)}${x.feitas.length && !completo ? ` · ${x.feitas.length} feita(s)` : ''}${completo ? ' · feito' : ''}</span></span></button>`;
   });
   document.getElementById('mt-lista').innerHTML = h;
   tickSessao();
 }
 function htmlExAtual(ses, x, xe, xg, i){
   const n = x.feitas.length, completo = n >= x.series;
-  const bot = [];
+  const bot = [], tempo = ehTempo(x);
   for(let k = 0; k < x.series; k++){
     const f = x.feitas[k];
-    if(f) bot.push(`<button class="m-serie feita" aria-label="Série ${k + 1} feita: ${f.reps} repetições com ${kg(f.carga_kg)}${k === n - 1 ? '. Toque para desfazer' : ''}" onclick="${k === n - 1 ? 'desfazerSerie()' : ''}"><span>Série ${k + 1}</span><b>${f.reps} × ${f.carga_kg == null ? '—' : fmtNum(f.carga_kg)}</b></button>`);
+    if(f) bot.push(`<button class="m-serie feita" aria-label="Série ${k + 1} feita: ${tempo ? f.reps + ' segundos' : `${f.reps} repetições com ${kg(f.carga_kg)}`}${k === n - 1 ? '. Toque para desfazer' : ''}" onclick="${k === n - 1 ? 'desfazerSerie()' : ''}"><span>Série ${k + 1}</span><b>${textoFeita(x, f.reps, f.carga_kg)}</b></button>`);
     else bot.push(`<div class="m-serie${k === n ? ' agora' : ''}"><span>Série ${k + 1}</span><b>${k === n ? 'agora' : '—'}</b></div>`);
   }
   return `<article class="m-atual" aria-label="Exercício atual">
     <button class="m-atual-top" onclick="exCtx={id:'${x.exercicio_id}',sessao:${i}};abrirExercicio()">
       <span class="m-thumb" style="background:${xg[1]}22" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="${xg[1]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M5 9l3-1.5h8L19 9M12 7.5v6M8.5 21l1.5-7.5h4l1.5 7.5M7 10.5l-2.5 3.5M17 10.5l2.5 3.5"/></svg><i><svg width="9" height="9" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></i></span>
-      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:left"><b style="font-size:17px;line-height:1.2">${esc(xe.nome)}</b><span class="small muted">${x.series} × ${esc(x.reps)} · <b id="mt-carga-ex" style="color:var(--txt)">${kg(x.carga_kg)}</b></span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:left"><b style="font-size:17px;line-height:1.2">${esc(xe.nome)}</b><span class="small muted">${x.series} × ${esc(textoReps(x))} · <b id="mt-carga-ex" style="color:var(--txt)">${kg(x.carga_kg)}</b></span>
         <span class="row" style="gap:6px"><span class="m-chip" style="background:${xg[1]};color:${xg[2]}">${xg[0]}</span><span class="m-chip">${EQUIP[xe.equipamento] || ''}</span></span></span>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E636E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </button>
@@ -424,17 +424,18 @@ function htmlExAtual(ses, x, xe, xg, i){
       <div class="m-series" style="grid-template-columns:repeat(${Math.min(x.series, 4)},minmax(0,1fr))">${bot.join('')}</div>
       <div id="mt-descanso"></div>
       ${!n && (ses.casa ? dicaCasa : dicaCarga)(x, M.ultimas) ? `<p class="c-dica-carga">${(ses.casa ? dicaCasa : dicaCarga)(x, M.ultimas)}</p>` : ''}
-      ${completo ? `<p class="small ok" style="margin:0">Exercício concluído.</p>` : `
+      ${completo ? `<p class="small ok" style="margin:0">Exercício concluído.</p>` : ses.crono ? htmlCrono(ses.crono) : `
       <div class="m-steppers">
-        <div><span class="small muted">Repetições</span><div class="row"><button class="m-step" aria-label="Menos uma repetição" onclick="passo('reps',-1)">−</button><b class="cond" id="mt-reps">${ses.repsProx}</b><button class="m-step" aria-label="Mais uma repetição" onclick="passo('reps',1)">+</button></div></div>
+        <div><span class="small muted">${tempo ? (ladosDe(x) > 1 ? 'Por lado (s)' : 'Tempo (s)') : 'Repetições'}</span><div class="row"><button class="m-step" aria-label="${tempo ? 'Menos 5 segundos' : 'Menos uma repetição'}" onclick="passo('reps',-1)">−</button><b class="cond" id="mt-reps">${ses.repsProx}</b><button class="m-step" aria-label="${tempo ? 'Mais 5 segundos' : 'Mais uma repetição'}" onclick="passo('reps',1)">+</button></div></div>
         <div><span class="small muted">${ses.casa ? 'Peso extra (kg)' : 'Carga (kg)'}</span><div class="row"><button class="m-step" aria-label="Menos 1 quilo" onclick="passo('carga',-1)">−</button><b class="cond" id="mt-carga">${ses.cargaProx == null ? '—' : fmtNum(ses.cargaProx)}</b><button class="m-step" aria-label="Mais 1 quilo" onclick="passo('carga',1)">+</button></div></div>
       </div>
-      <button class="btn-main" style="width:100%;margin:0;background:var(--ink)" onclick="concluirSerie()">Concluir série ${n + 1}</button>`}
+      ${tempo ? `<button class="btn-main" style="width:100%;margin:0;background:var(--ink)" onclick="iniciarCrono()">Iniciar série ${n + 1}</button>
+      <button class="btn" onclick="concluirSerie()">Concluir sem cronômetro</button>` : `<button class="btn-main" style="width:100%;margin:0;background:var(--ink)" onclick="concluirSerie()">Concluir série ${n + 1}</button>`}`}
     </div></article>`;
 }
 function passo(campo, d){
-  const ses = store.get('musc_sessao', null);
-  if(campo === 'reps') ses.repsProx = Math.max(0, (ses.repsProx || 0) + d);
+  const ses = store.get('musc_sessao', null), tempo = ehTempo(ses.exs[ses.atual]);
+  if(campo === 'reps') ses.repsProx = tempo ? Math.max(5, (ses.repsProx || 0) + d * 5) : Math.max(0, (ses.repsProx || 0) + d);
   else ses.exs[ses.atual].carga_kg = ses.cargaProx = Math.max(0, Math.round(((ses.cargaProx ?? 0) + d) * 10) / 10);   // um valor só: série e detalhe do exercício
   store.set('musc_sessao', ses);
   document.getElementById('mt-reps').textContent = ses.repsProx;
@@ -443,15 +444,17 @@ function passo(campo, d){
 }
 function irParaEx(i){
   const ses = store.get('musc_sessao', null);
-  ses.atual = i; const e = ses.exs[i];
+  ses.atual = i; ses.crono = null; const e = ses.exs[i];
   const ultima = e.feitas[e.feitas.length - 1];
-  ses.repsProx = ultima ? ultima.reps : alvoReps(e.reps); ses.cargaProx = e.carga_kg;   // concluir uma série já atualiza a carga do exercício
+  ses.repsProx = alvoSeguinte(e, ultima); ses.cargaProx = e.carga_kg;   // concluir uma série já atualiza a carga do exercício
   store.set('musc_sessao', ses); renderSessao(); window.scrollTo(0, 0);
 }
-function concluirSerie(){
+/* reps e em (instante do fim) vêm do cronômetro; sem eles valem os números da tela e agora */
+function concluirSerie(reps, em = Date.now()){
   desbloquearAudio();
   const ses = store.get('musc_sessao', null); const e = ses.exs[ses.atual];
-  e.feitas.push({ reps: ses.repsProx, carga_kg: ses.cargaProx, feita_em: new Date().toISOString() });
+  ses.crono = null;
+  e.feitas.push({ reps: reps ?? ses.repsProx, carga_kg: ses.cargaProx, feita_em: new Date(em).toISOString() });
   if(ses.cargaProx != null) e.carga_kg = ses.cargaProx;
   cancelarAviso(ses);
   const exercicioCompleto = e.feitas.length >= e.series;
@@ -464,12 +467,12 @@ function concluirSerie(){
   if(!acabou && e.descanso_s > 0){
     const pe = ses.exs[proxIdx], px = exDe(pe.exercicio_id);
     const texto = proxIdx === ses.atual ? `Série ${e.feitas.length + 1} de ${e.series} · ${px.nome}` : `Próximo: ${px.nome}`;
-    ses.descanso = { fim: Date.now() + e.descanso_s * 1000, total: e.descanso_s, texto, aviso_id: null, avisado: false };
-    agendarAviso(ses);
+    ses.descanso = { fim: em + e.descanso_s * 1000, total: e.descanso_s, texto, aviso_id: null, avisado: false };
+    if(ses.descanso.fim > Date.now()) agendarAviso(ses);
   }else ses.descanso = null;
   if(!acabou && proxIdx !== ses.atual){
     ses.atual = proxIdx; const pe = ses.exs[proxIdx];
-    ses.repsProx = alvoReps(pe.reps); ses.cargaProx = pe.carga_kg;
+    ses.repsProx = alvoDe(pe); ses.cargaProx = pe.carga_kg;
   }
   store.set('musc_sessao', ses);
   bip(880, .12);
@@ -479,7 +482,7 @@ function concluirSerie(){
 function desfazerSerie(){
   const ses = store.get('musc_sessao', null); const e = ses.exs[ses.atual];
   const f = e.feitas.pop(); if(!f) return;
-  ses.repsProx = f.reps; e.carga_kg = ses.cargaProx = f.carga_kg;
+  ses.crono = null; ses.repsProx = ehTempo(e) ? alvoSeguinte(e, f) : f.reps; e.carga_kg = ses.cargaProx = f.carga_kg;
   cancelarAviso(ses); ses.descanso = null;
   store.set('musc_sessao', ses); renderSessao();
 }
@@ -498,6 +501,7 @@ function htmlDescanso(d){
 function tickSessao(){
   const ses = store.get('musc_sessao', null); if(!ses) return;
   document.getElementById('mt-tempo').textContent = hhmmss(Math.floor((Date.now() - ses.inicio) / 1000));
+  if(ses.crono && tickCrono(ses)) return;
   const box = document.getElementById('mt-descanso'); if(!box) return;
   const d = ses.descanso;
   if(!d){ box.innerHTML = ''; return; }
@@ -601,10 +605,10 @@ async function finalizarTreinoM(){
   salvarM();
   store.del('musc_sessao');
   try{ wakeLock && wakeLock.release(); }catch(e){}
-  const volume = series.reduce((s, x) => s + (x.reps || 0) * (x.carga_kg || 0), 0);
+  const volume = ses.exs.filter(e => !ehTempo(e)).flatMap(e => e.feitas).reduce((s, x) => s + (x.reps || 0) * (x.carga_kg || 0), 0);
   document.getElementById('mf-sub').textContent = `Treino ${ses.letra}${ses.casa ? ' em casa' : ''} · ${ses.nome}${fecharLidas('musculacao')}`;
   document.getElementById('mf-stats').innerHTML = [[(dur < 3600 ? Math.max(1, Math.round(dur / 60)) + ' min' : hhmmss(dur).slice(0, 5)), 'duração'], [series.length, 'séries'], [fmtNum(Math.round(volume)) + ' kg', 'volume levantado']].map(([v, l]) => `<div style="background:#23262D;border-radius:14px;padding:12px"><b class="cond" style="font-size:28px;display:block;line-height:1">${v}</b><span style="font-size:12px;color:#C9CCD3">${l}</span></div>`).join('');
-  document.getElementById('mf-ex').innerHTML = ses.exs.filter(e => e.feitas.length).map(e => `<li><span>${esc(exDe(e.exercicio_id).nome)}</span><span>${e.feitas.map(f => `${f.reps}×${f.carga_kg == null ? '—' : fmtNum(f.carga_kg)}`).join('  ')}</span></li>`).join('');
+  document.getElementById('mf-ex').innerHTML = ses.exs.filter(e => e.feitas.length).map(e => `<li><span>${esc(exDe(e.exercicio_id).nome)}</span><span>${e.feitas.map(f => textoFeita(e, f.reps, f.carga_kg, '×')).join('  ')}</span></li>`).join('');
   document.getElementById('mf-salvo').textContent = 'Salvando…';
   go('mfim');
   try{
