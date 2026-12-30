@@ -55,12 +55,19 @@ async function sincronizar(){
   }catch(e){ st.innerHTML = `<span class="err">Erro: ${esc(e.message)}</span>`; }
 }
 
+/* ajustes que o banco pode ainda não ter: os da fila (sem internet) e os enviados enquanto a lista era baixada */
+const ajustesMus = {};   // { spotify_id: { patch, em: quando chegou ao banco } }
+const filaMus = () => fila().filter(i => i.p === 'esteira-nivel').map(i => i.dados);
 async function carregarMusicas(mostrar){
   const plId = store.get('bpm_playlist', '');
   if(!plId) return;
   try{
+    const inicio = Date.now(), antes = filaMus();
     const r = await n8n('esteira-musicas?playlist='+encodeURIComponent(plId));
-    store.set('musicas', (r && r.musicas) || []);
+    const ms = (r && r.musicas) || [];
+    const recentes = Object.entries(ajustesMus).filter(([, a]) => a.em >= inicio).map(([spotify_id, a]) => ({ spotify_id, ...a.patch }));
+    for(const p of [...antes, ...filaMus(), ...recentes]){ const m = ms.find(x => x.spotify_id === p.spotify_id); if(m) Object.assign(m, p); }
+    store.set('musicas', ms);
     if(mostrar){ renderMusicas(); toast('Lista atualizada.'); }
   }catch(e){ if(mostrar) toast('Erro: '+e.message); }
 }
@@ -86,7 +93,9 @@ function renderMusicas(){
 async function salvarMusica(id, patch){
   const ms = store.get('musicas', []) || [], m = ms.find(x => x.spotify_id === id);
   if(m){ Object.assign(m, patch); store.set('musicas', ms); }
-  return gravar('esteira-nivel', { spotify_id:id, ...patch });
+  const a = ajustesMus[id] = { patch: { ...(ajustesMus[id] || {}).patch, ...patch }, em: Infinity };
+  try{ return await gravar('esteira-nivel', { spotify_id:id, ...patch }); }
+  finally{ a.em = Date.now(); }
 }
 async function definirNivel(id, nivel){
   try{ const p = salvarMusica(id, { nivel_manual:nivel || null }); renderMusicas(); await p; }

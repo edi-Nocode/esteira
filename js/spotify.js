@@ -211,17 +211,46 @@ async function vigiarFaixa(){
       }
     }
     if(id === ultimaFaixa){ acertarFim(id, j); mostrarFaixa(j, m); return; }
-    ultimaFaixa = id;
-    let pos = j.progress_ms || 0;
+    let pos = j.progress_ms || 0, pulou = true;
     const alvo = partida(m);
     if(alvo > 0 && pos < alvo - 1500){
-      await spotify('/me/player/seek?position_ms='+alvo+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' });
-      pos = alvo;
+      pulou = await irPara(alvo).then(() => true, () => false);
+      if(vez !== trocaVez) return;
+      if(pulou) pos = alvo;
     }
+    if(pulou) ultimaFaixa = id;                        // se o pulo falhou, tenta de novo na próxima conferência
     if(run && !run.pausadoEm) agendarFim({ spotify_id:id, duracao_ms:j.item.duration_ms || (m && m.duracao_ms) }, pos);
     mostrarFaixa(j, m);
   }catch(e){} finally{ checando = false; }
 }
+const irPara = ms => spotify('/me/player/seek?position_ms='+Math.round(ms)+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' });
+/* O Spotify às vezes aceita o pedido, mas toca do zero: confere logo depois de cada troca e, se preciso, pula para o ponto */
+async function conferirInicio(m, inicio, vez, enviadas, anterior){
+  const em = Date.now(), antes = m.inicio_ms > 0 ? m.inicio_ms - inicio : undefined;
+  for(let i = 0; i < 4; i++){
+    await esperar(1500);
+    if(vez !== trocaVez || !run || run.pausadoEm) return;
+    try{
+      const j = await spotify('/me/player/currently-playing');
+      if(vez !== trocaVez || !run || run.pausadoEm) return;
+      if(!j || !j.item || j.is_playing === false) continue;
+      const pos = j.progress_ms || 0; let adiante = false;
+      if(!mesmaFaixa(j.item, m)){
+        // às vezes o Spotify começa por outra música da fila, no ponto da que foi pedida: passa a valer o ponto dela
+        const o = (store.get('musicas', []) || []).find(x => x.spotify_id !== anterior && enviadas.includes(x.spotify_id) && mesmaFaixa(j.item, x));
+        if(!o) continue;                               // ainda carregando ou mostrando a anterior
+        m = o; inicio = partida(o, antes); adiante = pos > inicio + Date.now() - em + 5000;
+        ultimaFaixa = ultimaTocada = o.spotify_id; tocadas.add(o.spotify_id);
+      }
+      if(pos >= inicio - 1500 && !adiante) return;
+      const alvo = inicio + Date.now() - em;           // onde ela estaria se tivesse começado certo: o trecho forte entra com a velocidade
+      await irPara(alvo);
+      if(vez === trocaVez && run && !run.pausadoEm) agendarFim({ spotify_id:m.spotify_id, duracao_ms:j.item.duration_ms || m.duracao_ms }, alvo);
+    }catch(e){}
+  }
+}
+/* ao voltar para o Ritmo, confere a música na hora: com o app parado, o Spotify passa para a próxima desde o começo */
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && run){ ultimaChecagem = 0; checando = false; } });
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 async function volume(pct){
   await spotify('/me/player/volume?volume_percent='+Math.round(pct)+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{ volumeOk = false; });
@@ -238,7 +267,7 @@ async function tocarNivel(nivel, antes){
     if(antes != null) antes = Math.max(0, antes - 800); // compensa o tempo gasto no desvanecimento
     if(vez !== trocaVez) return;                       // outra troca foi pedida nesse meio-tempo: vale só a última
   }
-  let body, pl;
+  const anterior = ultimaFaixa; let body, pl;
   if(modo() === 'bpm'){
     const c = corpoBpm(nivel, antes);
     if(!c){ txt.innerHTML = `<span class="err">Nenhuma música classificada como ${NOME_GRUPO[grupo(nivel)]}</span>`; return; }
@@ -260,6 +289,7 @@ async function tocarNivel(nivel, antes){
     if(modo() !== 'bpm') spotify('/me/player/shuffle?state=true'+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{});
     if(pl.musica){ agendarFim(pl.musica, pl.inicio || 0); faixa && (faixa.nivel = nivel); } else faixa = null;
     trocaEm = Date.now(); if(run) run.conferirFim = false;
+    if(pl.musica) conferirInicio(pl.musica, pl.inicio, vez, body.uris.map(u => u.split(':')[2]), anterior);
     if(fade){ (async () => { await esperar(400); for(const f of [.45, .75, 1]){ await volume(volumeBase*f); await esperar(250); } })(); }
     txt.innerHTML = `<b class="${nivel}">♪ ${esc(pl.name)}</b><span class="muted">carregando…</span>`;
     setTimeout(mostrarFaixa, 1800);

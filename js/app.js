@@ -31,7 +31,7 @@ enviarVars(); carregarCorpo(false);   // treinos da esteira salvos com outro nom
 /* ---------- versão do app ----------
    O app abre pela cópia do aparelho. A versão nova baixa em segundo plano e entra na próxima vez que o app for fechado e aberto,
    ou no toque em "Atualizar" (o aviso só aparece nas telas com o menu de baixo, nunca durante um treino). */
-const VERSAO_APP = 'ritmo-v48';
+const VERSAO_APP = 'ritmo-v50';
 let swReg = null, trocando = false, conferidoEm = Date.now();
 function versaoDe(sw){ return new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data); sw.postMessage({ pergunta: 'versao' }, [c.port2]); setTimeout(() => ok(null), 3000); }); }
 async function versaoEsperando(){
