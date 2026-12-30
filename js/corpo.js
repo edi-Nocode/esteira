@@ -27,7 +27,7 @@ function difC(a, b, m){   // variação já arredondada como aparece na tela
 
 async function carregarCorpo(avisar){
   const st = t => { const e = document.getElementById('cp-status'); if(avisar && e) e.textContent = t; };
-  if(!store.get('n8n_chave', '')){ if(avisar) toast('Digite a chave de acesso em Configurações.'); return; }
+  if(!store.get('n8n_chave', '')){ if(avisar) toast('Entre com o seu usuário e a sua senha.'); return; }
   st('carregando…'); const t0 = Date.now();
   try{
     const d = await n8n('aval-dados');

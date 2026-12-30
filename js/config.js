@@ -45,19 +45,10 @@ function renderConfig(){
   n8nIn.placeholder = N8N_PADRAO;
   n8nIn.value = store.get('n8n_base', '') || N8N_PADRAO;
   n8nIn.onchange = () => store.set('n8n_base', n8nIn.value.trim());
-  const chIn = document.getElementById('c-chave');
-  chIn.value = store.get('n8n_chave', '') || '';
-  chIn.onchange = async () => {
-    store.set('n8n_chave', chIn.value.trim());
-    const st = document.getElementById('c-acesso');
-    st.innerHTML = '<span class="muted">testando…</span>';
-    try{ await n8n('esteira-catalogo').then(c => { catalogo = c; store.set('catalogo', c); }); st.innerHTML = '<span class="ok">Chave aceita: catálogo carregado.</span>'; }
-    catch(e){ st.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
-  };
-  const conectado = !!store.get('sp_tokens', null), temChave = !!store.get('n8n_chave', '');
-  const eb = document.getElementById('c-est-banco'); eb.textContent = !temChave ? 'Sem chave' : (catalogo ? 'Conectado' : 'Sem resposta'); eb.classList.toggle('on', temChave && !!catalogo);
+  const conectado = !!store.get('sp_tokens', null);
   const es = document.getElementById('c-est-spot'); es.textContent = conectado ? 'Conectado' : 'Desconectado'; es.classList.toggle('on', conectado);
   mostrarPendente();
+  renderConta();
   renderZap();
 }
 

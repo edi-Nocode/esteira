@@ -49,7 +49,7 @@ function renderHit(){
   const lista = document.getElementById('h-niveis');
   if(!catalogo){
     h.textContent = '';
-    lista.innerHTML = '<div class="card"><b>Catálogo não carregado</b><span class="muted small">Confira a chave de acesso em Configurações e toque em "Atualizar do banco".</span></div>';
+    lista.innerHTML = '<div class="card"><b>Catálogo não carregado</b><span class="muted small">Confira a internet e toque em "Atualizar do banco".</span></div>';
   } else {
     const ts = catalogo.treinos.filter(t => t.duracao_min === durSel);
     h.textContent = `${ts.filter(t => situacao(t).ok).length} de ${ts.length} prontos`;

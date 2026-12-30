@@ -44,7 +44,7 @@ const leitPendente = id => (store.get('leit_fila', []) || []).some(i => i.dados.
 
 async function carregarLeitura(avisar){
   const st = () => document.getElementById('l-status');
-  if(!store.get('n8n_chave', '')){ if(avisar) toast('Digite a chave de acesso em Configurações.'); return; }
+  if(!store.get('n8n_chave', '')){ if(avisar) toast('Entre com o seu usuário e a sua senha.'); return; }
   if(avisar && st()) st().textContent = 'carregando…';
   await leitEnviar();
   try{

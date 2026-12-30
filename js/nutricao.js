@@ -50,7 +50,7 @@ const erroN = e => e instanceof SemConexao ? 'Sem conexão com o banco. Confira 
 
 async function carregarNutricao(avisar){
   const st = t => { const e = document.getElementById('nt-status'); if(avisar && e) e.textContent = t; };
-  if(!store.get('n8n_chave', '')){ if(avisar) toast('Digite a chave de acesso em Configurações.'); return; }
+  if(!store.get('n8n_chave', '')){ if(avisar) toast('Entre com o seu usuário e a sua senha.'); return; }
   st('carregando…');
   try{
     const d = await n8n('nutr-dados');
@@ -610,7 +610,7 @@ function renderNConfig(){
     <section class="card"><b style="font-size:16px">Dieta</b><span class="small muted">${d ? `Em uso${d.data ? ': ' + esc(d.data) : ''}${d.nutricionista ? ' · ' + esc(d.nutricionista) : ''}` : 'Nenhuma dieta em uso.'}</span>
       <button class="btn escuro" onclick="novosPdfs()">Enviar PDFs</button>${d ? '<button class="btn" onclick="editarDieta()">Editar a dieta em uso</button>' : ''}
       ${antigas.length ? `<details><summary>Dietas anteriores (${antigas.length})</summary>${antigas.map(p => `<div class="small" style="padding:6px 0">${esc(p.data || new Date(p.criado_em).toLocaleDateString('pt-BR'))} ${p.arquivos.map(a => `<a style="color:var(--acc-txt);margin-left:8px" target="_blank" rel="noopener" href="${esc(n8nUrl('nutr-pdf?v=' + a.ver))}">${esc(a.nome)}</a>`).join('')}</div>`).join('')}</details>` : ''}</section>
-    <section class="card"><b style="font-size:16px">E-mail do nutricionista</b><p class="small muted" style="margin:0;line-height:1.5">Quando chegar um e-mail deste endereço com PDF, a dieta é lida sozinha e aparece aqui para você conferir. Para mais de um, separe por vírgula.</p>
+    <section class="card" data-dono><b style="font-size:16px">E-mail do nutricionista</b><p class="small muted" style="margin:0;line-height:1.5">Quando chegar um e-mail deste endereço com PDF, a dieta é lida sozinha e aparece aqui para você conferir. Para mais de um, separe por vírgula.</p>
       <input id="nc-emails" type="email" multiple inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" aria-label="E-mail do nutricionista" placeholder="nome@clinica.com.br" value="${esc(cfgN('emails'))}" onchange="mudarCfgN('emails',this.value)"></section>
     <section class="card"><b style="font-size:16px">Alergias e o que você não come</b><p class="small muted" style="margin:0;line-height:1.5">Separe por vírgula. Nenhuma sugestão de prato com essas palavras é mostrada. Não cobre derivados com outro nome: em caso de alergia, confira sempre os ingredientes.</p>
       <input id="nc-evitar" autocomplete="off" aria-label="Alergias e o que você não come" placeholder="Ex.: camarão, amendoim" value="${esc(cfgN('evitar'))}" onchange="mudarCfgN('evitar',this.value)"></section>

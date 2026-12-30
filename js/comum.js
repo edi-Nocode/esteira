@@ -1,10 +1,14 @@
 /* Ritmo · Base: armazenamento, constantes, navegação, n8n e utilidades */
 /* ---------- armazenamento (com fallback em memória) ---------- */
-const mem = {};
+/* Quem está usando este aparelho. Cada pessoa tem a sua gaveta; a do dono é a que o app sempre usou, sem prefixo. */
+let CONTA = null; try{ CONTA = JSON.parse(localStorage.getItem('ritmo_conta')); }catch(e){}
+const prefixoDe = codigo => codigo && codigo !== 'eu' ? codigo + ':' : '';
+const PREFIXO = prefixoDe(CONTA && CONTA.codigo), DE_TODOS = ['n8n_base', 'sp_client', 'ritmo_conta'];
+const mem = {}, gaveta = k => DE_TODOS.includes(k) ? k : PREFIXO + k;
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? (k in mem ? mem[k] : d) : JSON.parse(v); }catch(e){ return k in mem ? mem[k] : d; } },
-  set(k, v){ mem[k] = v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
-  del(k){ delete mem[k]; try{ localStorage.removeItem(k); }catch(e){} }
+  get(k, d){ try{ const v = localStorage.getItem(gaveta(k)); return v==null ? (k in mem ? mem[k] : d) : JSON.parse(v); }catch(e){ return k in mem ? mem[k] : d; } },
+  set(k, v){ mem[k] = v; try{ localStorage.setItem(gaveta(k), JSON.stringify(v)); }catch(e){} },
+  del(k){ delete mem[k]; try{ localStorage.removeItem(gaveta(k)); }catch(e){} }
 };
 
 /* Classes de esforço (o nome NIVEIS ficou por compatibilidade com o resto do código) */
@@ -102,8 +106,8 @@ function n8nUrl(p){
 }
 class SemConexao extends Error {}
 async function n8n(p, opts={}){
-  const chave = (store.get('n8n_chave', '') || '').trim();
-  if(!chave) throw new Error('digite a chave de acesso em Configurações (engrenagem)');
+  const chave = opts.chave || (store.get('n8n_chave', '') || '').trim();
+  if(!chave && !opts.semEntrada) throw new SemConexao('entre com o seu usuário e a sua senha');
   // text/plain evita a pré-verificação de CORS (OPTIONS); o n8n lê o JSON do corpo
   const headers = opts.body ? { 'Content-Type':'text/plain;charset=UTF-8' } : {};
   let url = n8nUrl(p), body = opts.body;
@@ -115,11 +119,15 @@ async function n8n(p, opts={}){
   try{ r = await fetch(url, { method: opts.method, body, headers, signal: ctl.signal }); }
   catch(e){
     const msg = navigator.onLine === false ? 'sem internet no momento'
-      : 'sem resposta válida do n8n em ' + url.split('?')[0] + '. Se a chave de acesso foi digitada agora, confira se está certa. Senão, veja se o endereço abre no Safari do celular e se o fluxo está ativo; em Executions do n8n aparece o erro, se houver.';
+      : 'sem resposta válida do n8n em ' + url.split('?')[0] + '. Veja se o endereço abre no Safari do celular e se o fluxo está ativo; em Executions do n8n aparece o erro, se houver.';
+    if(!opts.semEntrada) dispatchEvent(new Event('ritmo-falhou'));       // pode ser a entrada que terminou: js/conta.js confere
     throw new SemConexao(msg);
   }finally{ clearTimeout(limite); }
   const txt = await r.text(); let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){}
-  if(!r.ok) throw new Error((j && (j.message || j.erro)) || ('n8n respondeu HTTP '+r.status));
+  const erro = r.ok ? '' : (j && (j.erro || j.message)) || ('n8n respondeu HTTP ' + r.status);
+  if(!opts.semEntrada && /Entre de novo no app/.test(erro)){ dispatchEvent(new Event('ritmo-falhou')); throw new SemConexao('entre de novo com o seu usuário e a sua senha'); }   // conta como sem conexão: a gravação espera na fila
+  if(r.status >= 500 && !opts.semEntrada && !await entradaVale()) throw new SemConexao('entre de novo com o seu usuário e a sua senha');   // musculação e esteira não dizem o motivo: sem isto, a fila descartaria o registro
+  if(erro) throw new Error(erro);
   return j;
 }
 
