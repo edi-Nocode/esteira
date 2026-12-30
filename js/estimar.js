@@ -7,12 +7,15 @@ const EST = {
   RF: 9441, RL: 1816,            // kcal por kg de gordura e de massa livre (39,5 e 7,6 MJ)
   NF: 179, NL: 229,              // custo de formar ou desfazer cada kg
   GF: 3.1, GL: 22,               // gasto de repouso por kg de cada uma, por dia
+  COMPENSA: .28,                 // parte do gasto dos treinos que o corpo economiza no resto do dia: média de 28% (Careau 2021, PMC8551017)
   FORBES: 10.4,                  // kg
   TEF: .1, ADAPTA: .14, TAU: 14, // digestão e ajuste do corpo quando se come mais ou menos do que gasta
   DP_GASTO: .08, DP_COMIDA: .08, DP_PESAGEM: .5, Z: 1.28,   // faixa: cerca de 8 em cada 10 casos
   MIN_COMPLETOS: 5, MIN_PESAGENS: 6, MIN_DIAS: 14, MAX_DIAS: 730
 };
-const ROTINAS = { sentado: ['Quase sempre sentado', 1.5], misto: ['Sentado, com caminhadas', 1.6], em_pe: ['Em pé ou andando', 1.75], pesado: ['Trabalho físico pesado', 1.95] };
+/* fator da rotina SEM treino, porque os treinos são somados à parte (FAO, tabela 5.1): 1,4 é o piso de quem é sedentário; 1,53 é o dia sentado que já tem
+   1 hora de caminhada e 1 de tarefas de casa; 1,64 é o dia em pé (1,76) com a hora de exercício trocada por lazer leve */
+const ROTINAS = { sentado: ['Quase sempre sentado', 1.4], misto: ['Sentado, com caminhadas', 1.53], em_pe: ['Em pé ou andando', 1.64], pesado: ['Trabalho físico pesado', 1.95] };
 const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);
 /* reta por mínimos quadrados: [[x, y]] → inclinação e erro dela */
 function reta(ps, dpMin = 0){
@@ -28,6 +31,11 @@ function kcalEsteira(e, peso){
   if(ehEscada(e.id)) return kcalEscada(e.min, peso);
   if(!e.km) return 6 * peso * e.min / 60;      // sem distância: intervalado moderado, 7 MET
   return peso * e.km * (.5 + .5 * Math.max(0, Math.min(1, (e.km / (e.min / 60) - 6) / 2)));
+}
+/* quanto tirar do gasto dos treinos: o tempo de treino já estava pago na rotina, e o corpo compensa parte do resto */
+function descontoTreino(kcal, min, basal, fator){
+  const liquido = Math.max(0, kcal - basal * (fator - 1) * min / 1440);
+  return kcal - liquido * (1 - EST.COMPENSA);
 }
 /* massa livre que acompanha cada kg de gordura. parte = 1 é a curva de Forbes; 0 é só gordura */
 const razaoL = (F, parte) => parte * EST.FORBES / Math.max(F, 2);
@@ -53,7 +61,8 @@ function prepararEstimativa({ series, dados, rotina }){
   if(peso !== base.p){ const dP = peso - base.p, r = razaoL(F0, parteDe(dP)); F = Math.max(1, F0 + dP / (1 + r)); L = peso - F; }
   /* gasto calculado */
   const kRot = basal * (ROTINAS[rot][1] - 1), kMusc = 2.5 * peso * (sess.minutos || 0) / 60 / dados.dias_treino, kEst = (dados.esteira || []).reduce((s, e) => s + kcalEsteira(e, peso), 0) / dados.dias_treino;
-  const formula = basal + kRot + kMusc + kEst, s0 = entra - formula, dp0 = Math.hypot(EST.DP_GASTO * formula, EST.DP_COMIDA * entra);
+  const minDia = ((Number(sess.minutos) || 0) + (dados.esteira || []).reduce((s, e) => s + Number(e.min), 0)) / dados.dias_treino, desconto = descontoTreino(kMusc + kEst, minDia, basal, ROTINAS[rot][1]);
+  const formula = basal + kRot + kMusc + kEst - desconto, s0 = entra - formula, dp0 = Math.hypot(EST.DP_GASTO * formula, EST.DP_COMIDA * entra);
   /* a balança mede o saldo de verdade. As duas contas entram juntas, cada uma com o peso da sua precisão */
   let saldo = s0, dp = dp0, medido = null, w = 0;
   if(rt){
@@ -68,7 +77,7 @@ function prepararEstimativa({ series, dados, rotina }){
   /* quanto da mudança é gordura também é incerto: alarga a faixa do peso */
   proj.b2 = simular(F, L, cen.baixo[0], 1, 1 - w); proj.a2 = simular(F, L, cen.alto[0], treina ? .5 : 1, 1 - w);
   if(treina){ proj.b3 = simular(F, L, cen.baixo[0], 0, 1 - w); }
-  return { ok: true, hoje, base, F, L, peso, comExame: peso === base.p, basal, basalDia: basalEx && basalEx.dia, rotina: rot, entra, registro, comida, gasto: entra - saldo, formula, partes: { basal, rotina: kRot, musc: kMusc, esteira: kEst }, saldo, margem, medido, faltaBalanca: { pesagens: janela.length, dias: vao }, treina, semMusc, seriesSem: (sess.series || 0) / dados.dias_treino * 7, proj, S };
+  return { ok: true, hoje, base, F, L, peso, comExame: peso === base.p, basal, basalDia: basalEx && basalEx.dia, rotina: rot, entra, registro, comida, gasto: entra - saldo, formula, partes: { basal, rotina: kRot, musc: kMusc, esteira: kEst, desconto }, saldo, margem, medido, faltaBalanca: { pesagens: janela.length, dias: vao }, treina, semMusc, seriesSem: (sess.series || 0) / dados.dias_treino * 7, proj, S };
 }
 /* dia a dia: o gasto acompanha o corpo e se ajusta ao que se come. livre = 1 sem balança; com ela, o ajuste já está dentro do medido */
 function simular(F, L, saldo, parte, livre = 1, n = EST.MAX_DIAS){
@@ -115,4 +124,4 @@ function estimarMeta(E, meta, serie){
   const passados = Math.max(0, diasEntre(ult.dia, hoje)), dias = x => Math.max(1, Math.round(dist / x - passados)), meio = dias(v);
   return meio > EST.MAX_DIAS ? { ...comum, tipo: 'sem_ritmo' } : { ...comum, tipo: 'prazo', dias: meio, min: dias(v + folga), max: dias(v - folga) > EST.MAX_DIAS ? null : dias(v - folga) };
 }
-if(typeof module !== 'undefined') module.exports = { EST, ROTINAS, prepararEstimativa, simular, preverEm, estimarMeta, reta, kcalEsteira, diasEntre };
+if(typeof module !== 'undefined') module.exports = { EST, ROTINAS, prepararEstimativa, simular, preverEm, estimarMeta, reta, kcalEsteira, descontoTreino, diasEntre };

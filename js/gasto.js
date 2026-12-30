@@ -40,7 +40,9 @@ function gastoDia(dia){
   const g = ult('gordura_pct'), t = ult('tmb'), basal = t ? t.v : g ? 370 + 21.6 * p.v * (1 - g.v / 100) : null; if(!basal) return null;
   const rot = ROTINAS[perfilC().rotina] || ROTINAS.sentado, est = corridasDe(dia), m = (CP.estimativa && CP.estimativa.musc_dias || []).find(x => x.dia === dia);
   const r = { basal, rotina: basal * (rot[1] - 1), esteira: est.reduce((s, e) => s + kcalEsteira(e, p.v), 0), musc: m ? 2.5 * p.v * m.min / 60 : 0, muscMin: m ? Number(m.min) : 0, corridas: est, peso: p.v };
-  return { ...r, total: r.basal + r.rotina + r.esteira + r.musc };
+  r.desconto = descontoTreino(r.esteira + r.musc, r.muscMin + est.reduce((s, e) => s + Number(e.min), 0), basal, rot[1]);
+  const E = estC(); r.ajuste = E.ok && E.medido ? E.gasto - E.formula : 0;   // com pesagens suficientes, o gasto do dia segue a balança
+  return { ...r, total: r.basal + r.rotina + r.esteira + r.musc - r.desconto + r.ajuste };
 }
 function redesenharGasto(){
   if(document.querySelector('.screen.on input:focus')) return;   // não apaga o que está sendo digitado
@@ -60,11 +62,14 @@ function htmlGastoDia(dia, t, faltam, editavel){
   h += cor.map(e => lin(ehEscada(e.id) ? 'Escada' : ehCorridaRua(e.id) ? 'Corrida na rua' : 'Esteira', g ? milN(kcalEsteira(e, g.peso)) + ' kcal' : '–', minKm(e) + (e.local && !e.enviado ? `<br><span style="color:#8A5F00">guardada só no aparelho${e.erro ? ': ' + esc(e.erro.slice(0, 140)) : ''}</span>` : ''), editavel ? `<button class="n-x" onclick="apagarCorrida('${e.id}')" aria-label="Excluir ${ehEscada(e.id) ? 'escada' : 'corrida'} de ${minKm(e)}">✕</button>` : '')).join('');
   if(g){
     if(g.musc) h += lin('Musculação', milN(g.musc) + ' kcal', g.muscMin + ' min');
-    h += lin('Repouso', milN(g.basal) + ' kcal', 'basal') + lin('Rotina', milN(g.rotina) + ' kcal', 'trabalho, casa e digestão');
+    h += lin('Repouso', milN(g.basal) + ' kcal', 'basal') + lin('Rotina', milN(g.rotina) + ' kcal', 'trabalho, casa e digestão, sem os treinos');
+    if(g.desconto >= 1) h += lin('Desconto dos treinos', '−' + milN(g.desconto) + ' kcal', 'o que já estava na rotina e o que o corpo economiza no resto do dia');
+    if(Math.abs(g.ajuste) >= 1) h += lin('Ajuste pela balança', (g.ajuste < 0 ? '−' : '+') + milN(Math.abs(g.ajuste)) + ' kcal', 'diferença entre a conta e as suas pesagens');
     h += lin(hoje ? 'Total até o fim do dia' : 'Total', milN(g.total) + ' kcal', 'valor aproximado');
     if(t.n && faltam) h += lin('Saldo do dia', '–', 'aparece quando todas as refeições estiverem marcadas');
-    else if(t.n){ const s = t.kcal - g.total; h += lin('Saldo do dia', `${s < 0 ? '−' : '+'}${milN(Math.abs(s))} kcal`, 'o que comeu menos o que gastou'); }
+    else if(t.n){ const s = t.kcal - g.total; h += lin('Saldo do dia', `${s < 0 ? '−' : '+'}${milN(Math.abs(s))} kcal`, `o que comeu menos o que gastou; margem de ${milN(Math.round(EST.Z * Math.hypot(EST.DP_GASTO * g.total, EST.DP_COMIDA * t.kcal) / 10) * 10)} kcal para mais ou para menos`); }
   }else h += `<div class="n-item"><span><b>Falta o seu peso</b><small>${CP ? 'Preencha peso e gordura na aba Corpo.' : 'Abra a aba Corpo uma vez, com internet, para buscar peso e basal.'}</small></span><button class="btn" onclick="irAba('corpo')">Corpo</button></div>`;
+  if(g && !g.ajuste) h += `<p class="small muted" style="margin:0;padding:10px 0;line-height:1.5;border-top:1px solid var(--line2)">Conta feita por fórmulas, ainda sem balança. Use como referência e siga a meta da dieta; não coma a mais nem a menos por causa deste saldo.</p>`;
   h += '</section>';
   if(!editavel) return h;
   if(gdForm !== dia) return h + `<button class="btn" onclick="gdForm='${dia}';renderDia();document.getElementById('gd-min').focus()">+ Registrar corrida</button>`;
