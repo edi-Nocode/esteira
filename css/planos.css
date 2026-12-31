@@ -33,3 +33,18 @@
 .ru-blocos small{color:var(--mut);font-size:13px}.ru-blocos small:nth-of-type(2){text-align:right}
 #ru-alvo div>:last-child{flex:none;white-space:nowrap}
 @media (max-width:350px){#ru-alvo b{font-size:22px}}
+/* criar plano com IA */
+.pg-t{font-size:17px}
+.pg-ops{display:flex;flex-wrap:wrap;gap:8px}
+.pg-ops button{flex:1 1 auto;min-width:64px;min-height:44px;padding:8px 12px;border-radius:12px;background:var(--bg);font-size:14px;font-weight:600}
+.pg-ops button[aria-checked=true]{background:var(--ink);color:#fff}
+.pg-l{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+.pg-l small{display:block;font-size:12px}
+.pg-passo{display:flex;align-items:center;gap:6px;flex:none}
+.pg-passo b{min-width:40px;text-align:center;font-size:26px}.pg-passo .m-step{background:var(--bg)}
+#pg-corpo label input,#pg-corpo label textarea{display:block;margin-top:4px}#pg-corpo label.sw input{margin:0}
+#pg-corpo>*,#pgv-corpo>*{flex:none}
+.pg-json{font-size:15px;font-weight:600;min-height:32px;display:flex;align-items:center;cursor:pointer}
+details.card:not([open])>.pg-json{color:var(--mut)}
+.pg-anda i{width:35%;animation:pgAnda 1.6s ease-in-out infinite alternate}
+@keyframes pgAnda{from{margin-left:0}to{margin-left:65%}}
