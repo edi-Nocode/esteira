@@ -121,7 +121,7 @@ async function trocarSenha(){
   catch(e){ erro('Não trocou: ' + e.message); }
 }
 /* o que ainda não chegou ao banco */
-const naoEnviados = () => (store.get('fila_n8n', []) || []).length + (store.get('leit_fila', []) || []).length + corridasL().filter(c => !c.enviado).length + planosPend().filter(x => !x.enviadoEm).length + varsL().filter(x => !x.enviadoEm).length;
+const naoEnviados = () => (store.get('fila_n8n', []) || []).length + (store.get('leit_fila', []) || []).length + corridasL().filter(c => !c.enviado).length + planosPend().filter(x => !x.enviadoEm).length + varsL().filter(x => !x.enviadoEm).length + agPend().length;
 async function sairDaConta(){
   if(emTreino()) return toast('Termine o treino antes de sair.');
   const n = naoEnviados();

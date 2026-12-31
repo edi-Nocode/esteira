@@ -53,9 +53,10 @@ async function carregarNutricao(avisar){
   if(!store.get('n8n_chave', '')){ if(avisar) toast('Entre com o seu usuário e a sua senha.'); return; }
   st('carregando…');
   try{
-    const d = await n8n('nutr-dados');
+    const va = agVer, d = await n8n('nutr-dados');
     if(!d || !Array.isArray(d.planos)) throw new Error('resposta inesperada do n8n');
-    NT = d; store.set('nutr', d);
+    if(d.agua && va === agVer) guardarAgua(d.agua);      // se uma garrafa foi gravada enquanto isto carregava, vale o que veio com ela
+    delete d.agua; NT = d; store.set('nutr', d); enviarAgua();
     if(naTela('nutricao')) renderNutricao(); if(naTela('ndia')) renderDia();
     st('Atualizado.'); acompanharDieta(); carregarCorpo(false);   // peso, basal e treinos: gasto do dia
   }catch(e){ st(e instanceof SemConexao && NT ? 'Sem conexão: usando o que está no aparelho.' : erroN(e)); }
@@ -108,6 +109,7 @@ function renderNutricao(){
       ${htmlMacros(macrosDe(p.r), true)}
       ${p.amanha ? '' : `<button class="btn n-comi" onclick="marcarComi('${p.r.id}')">${CHECK_N} Comi</button>`}
       <div class="row"><button class="btn" style="flex:1;background:transparent;color:#fff;border-color:#3A3E47" onclick="abrirRefeicao('${p.r.id}')">Ver refeição</button><button class="btn" style="flex:1;background:transparent;color:#fff;border-color:#3A3E47" onclick="abrirRefeicao('${p.r.id}');sugerirPratos()">Sugerir pratos</button></div></section>`;
+    h += htmlAgua(diaN());
     h += htmlSaldo();
     h += htmlAlertaN();
     h += `<input id="n-busca" type="search" placeholder="Buscar refeição, alimento ou prato" aria-label="Buscar na dieta" autocomplete="off" oninput="buscarN(this.value)">`;
@@ -118,7 +120,7 @@ function renderNutricao(){
     if((d.orientacoes || []).length) h += `<section class="card"><b style="font-size:15px">Orientações do nutricionista</b>${d.orientacoes.map(o => `<p class="small" style="margin:0;line-height:1.5">${esc(o)}</p>`).join('')}</section>`;
     h += `<button class="lista-link" onclick="go('nconfig')"><span><b>Dieta e alertas</b><span class="muted small">enviar PDFs, e-mail do nutricionista, alergias e horários</span></span>${setaN}</button></div>`;
   }
-  if(!d) h += `<button class="lista-link" onclick="go('nconfig')"><span><b>Dieta e alertas</b><span class="muted small">e-mail do nutricionista, alergias e avisos</span></span>${setaN}</button>`;
+  if(!d) h = htmlAgua(diaN()) + h + `<button class="lista-link" onclick="go('nconfig')"><span><b>Dieta e alertas</b><span class="muted small">e-mail do nutricionista, alergias e avisos</span></span>${setaN}</button>`;
   h += `<div class="row" style="flex-wrap:wrap"><button class="btn" onclick="carregarNutricao(true)">↻ Atualizar do banco</button><span class="small muted" id="nt-status"></span></div>`;
   const busca = document.getElementById('n-busca'), q = busca ? busca.value : '', foco = busca && document.activeElement === busca;
   c.innerHTML = h;
@@ -416,6 +418,7 @@ function renderDia(){
   }
   const linha = (nome, x, r) => `<div class="m-linha n-linha"><span class="n-abre" style="flex-direction:column;align-items:flex-start;gap:3px"><b style="font-size:16px;font-weight:600">${esc(nome)}</b><span class="small muted">${!x ? 'sem registro' : x.tipo === 'pulou' ? 'não comi' : `${r && x.tipo === 'outro' ? 'Comi: ' + esc(x.nome) + ' · ' : ''}${milN(x.macros.kcal)} kcal · ${macrosTxt(x.macros)}`}</span>${x && x.tipo === 'outro' && x.itens.length ? `<span class="small muted">${esc(x.itens.map(i => `${i.alimento} ${fmtNum(i.qtd)} ${i.un}`).join(', '))}</span>` : ''}</span>${!editavel ? '' : r ? (refN(r.id) || x ? botaoComi(r, ntDia) : '') : `<button class="ico" onclick="desmarcar('${x.id}')" aria-label="Excluir ${esc(nome)}">✕</button>`}</div>`;
   h += htmlGastoDia(ntDia, t, sem.length, editavel);
+  if(editavel || garrafasDe(ntDia).length) h += htmlAgua(ntDia);
   h += `<h2>Refeições</h2>` + p.refeicoes.map(r => { const ex = htmlExtrasRef(r, ntDia, editavel), l = linha(r.nome, regDe(r.id, ntDia), r); return ex ? `<div class="n-grupo">${l}${ex}</div>` : l; }).join('');
   if(extras.length) h += `<h2>Fora das refeições</h2>` + extras.map(x => linha(x.nome, x, null)).join('');
   if(editavel) h += `<button class="btn escuro" style="min-height:52px" onclick="abrirComer(null)">+ Somar algo fora da dieta</button>`;
@@ -620,6 +623,7 @@ function renderNConfig(){
       ${on && !pushAtivo() ? (pushSuportado() ? '<button class="btn escuro" onclick="ligarAlertaN()">Ativar neste aparelho</button>' : '<span class="small muted">No iPhone, abra o Ritmo pelo ícone da tela inicial para ativar.</span>') : ''}
       ${on && pushAtivo() ? '<button class="btn" onclick="testarAlertaN()">Enviar teste</button>' : ''}
       <span class="small muted">O horário de cada refeição se muda dentro dela. Refeição já marcada não avisa.</span></section>
+    ${htmlCfgAgua()}
     <section class="card"><b style="font-size:16px">Relatório do dia</b><p class="small muted" style="margin:0;line-height:1.5">No fim do dia, compara o que você marcou com a meta da dieta.</p>
       <label class="sw">Avisar no fim do dia<input type="checkbox" ${cfgN('relatorio') === 'sim' ? 'checked' : ''} onchange="mudarCfgN('relatorio',this.checked?'sim':'nao')"></label>
       <label class="n-campo-h" for="nc-rel">Horário<input id="nc-rel" type="time" value="${cfgN('relatorio_hora') || '22:00'}" onchange="if(this.value)mudarCfgN('relatorio_hora',this.value)"></label>
