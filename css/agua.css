@@ -1,0 +1,7 @@
+/* Ritmo · Água */
+.ag-n{font-size:52px;line-height:.9;font-variant-numeric:tabular-nums}.ag-n small{font-size:22px;color:var(--mut)}
+.ag-l{font-size:30px;line-height:1;color:#2F6E9E}
+.ag-fila{display:flex;flex-wrap:wrap;gap:6px}
+.ag-mais{flex:1;min-height:52px;font-size:17px;background:#2F6E9E;border-color:#2F6E9E;color:#fff}
+.ag-mais+.btn{min-height:52px}
+.ag-campo{justify-content:space-between}
