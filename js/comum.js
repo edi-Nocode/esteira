@@ -91,6 +91,8 @@ function go(s){
   if(s==='escada') renderEscada();
   if(s==='plano') renderPlanoTreinos();
   if(s==='planos') renderPlanos();
+  if(s==='pgerar') renderGerar();
+  if(s==='pgver') renderGerado();
   pintarFaixa();
 }
 

@@ -36,6 +36,7 @@ async function enviarPlanos(){
 /* o banco respondeu a um pedido feito em t0: o que foi enviado antes disso já está lá */
 function conferirPlanos(t0){
   store.set('planos_pend', planosPend().filter(x => !x.enviadoEm || x.enviadoEm > t0));
+  conferirGerado();
   if(naTela('plano')) renderPlanoTreinos(); if(naTela('planos') && !document.getElementById('pn-texto').value) renderPlanos();
 }
 addEventListener('online', enviarPlanos);
@@ -56,7 +57,7 @@ function lerJsonPlano(txt){
 }
 const lerPace = v => { if(typeof v === 'number') return v > 0 ? v * 60 : null; const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(v || '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
 const numP = v => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
-const NOME_PARTE = { warmup: 'Aquecimento', cooldown: 'Desaquecimento', main: 'Corrida contínua', main_flat: 'Corrida no plano', tempo: 'Ritmo de prova', easy_part: 'Parte leve', race_pace_finish: 'Final em ritmo de prova', recovery: 'Recuperação' };
+const NOME_PARTE = { warmup: 'Aquecimento', cooldown: 'Desaquecimento', start: 'Início controlado', middle: 'Ritmo alvo', finish: 'Final', main: 'Corrida contínua', main_flat: 'Corrida no plano', tempo: 'Ritmo de prova', easy_part: 'Parte leve', race_pace_finish: 'Final em ritmo de prova', recovery: 'Recuperação' };
 function nomeParte(s){
   const k = /^km_(\d+)_to_(\d+)$/.exec(s || ''); if(k) return `Km ${k[1]} a ${k[2]}`;
   const n = NOME_PARTE[s] || String(s || 'Corrida').replace(/_/g, ' ').slice(0, 40); return n[0].toUpperCase() + n.slice(1);
@@ -69,6 +70,9 @@ function esforcoPlano(parte, vel, zonas, forte){
   if(duro ? vel >= duro : forte && parte !== 'incline_intervals') return 'forte';
   return (prova && vel >= prova) || forte || parte === 'tempo' ? 'moderado' : 'facil';
 }
+const ROT_SERIE = { intervals: ['Tiro', 'Recuperação'], incline_intervals: ['Subida', 'Recuperação'], run_walk: ['Corrida', 'Caminhada'] };
+const rotSerie = b => ROT_SERIE[b.segment] || ROT_SERIE.intervals;
+const esforcoDito = b => ORDEM_ESF.includes(b.effort) ? b.effort : null;     // os planos da IA dizem o esforço de cada bloco
 function montarPlano(id, j){
   const mt = j && j.planMetadata || {}, semanas = j && j.weeks;
   if(!Array.isArray(semanas) || !semanas.length) throw new Error('O plano não tem a lista de semanas ("weeks").');
@@ -83,30 +87,36 @@ function montarPlano(id, j){
       if(!['treadmill', 'outdoor'].includes(w.environment)) erro('o ambiente ("environment") precisa ser "treadmill" ou "outdoor".');
       const t = { id: `plano:${id}:${i + 1}:${k + 1}`, plano: id, semana: i + 1, dia: k + 1, dias: ws.length, nome: String(w.title || 'Treino ' + (k + 1)).slice(0, 80), rua: w.environment === 'outdoor', nivel: 0,
         observacao: w.blocks.map(b => b && b.notes).filter(Boolean).join('. ') };
-      if(t.rua) t.blocos = w.blocks.map(b => {
+      if(t.rua) t.blocos = w.blocks.flatMap(b => {
+        const faixaP = x => { const l = (Array.isArray(x) ? x : [x]).map(lerPace).filter(Boolean).sort((a, c) => a - c); return l.length ? [l[0], l[l.length - 1]] : null; };
+        if(b.repetitions != null){
+          const n = numP(b.repetitions), km = numP(b.workDistanceKm), s = numP(b.workDurationSec), d = numP(b.restDurationSec), [a, c] = rotSerie(b);
+          if(!(n >= 1 && n <= 60)) erro('confira as repetições.'); if(!(km > 0 && km <= 20) && !(s >= 5 && s <= 7200)) erro('falta a duração ("workDurationSec") ou a distância ("workDistanceKm") dos tiros.');
+          return Array.from({ length: Math.round(n) }, (_, r) => [{ nome: `${a} ${r + 1} de ${n}`, m: km > 0 ? Math.round(km * 1000) : null, s: km > 0 ? null : Math.round(s), pace: faixaP(b.workPaceRange), nota: !r && b.notes ? String(b.notes) : '' },
+            ...(d > 0 ? [{ nome: c, m: null, s: Math.round(d), pace: faixaP(b.restPaceRange), nota: '', pausa: true }] : [])]).flat();
+        }
         const km = numP(b.distanceKm), min = numP(b.durationMin), r = (Array.isArray(b.targetPaceRange) ? b.targetPaceRange : [b.targetPace]).map(lerPace).filter(Boolean).sort((x, y) => x - y);
-        if(b.repetitions != null) erro('tiros na rua ainda não são aceitos; use blocos com distância e ritmo.');
         if(!(km > 0 && km <= 100) && !(min > 0 && min <= 600)) erro('falta a distância ("distanceKm") ou a duração ("durationMin") de um bloco.');
         return { nome: nomeParte(b.segment), m: km > 0 ? Math.round(km * 1000) : null, s: km > 0 ? null : Math.round(min * 60), pace: r.length ? [r[0], r[r.length - 1]] : null, nota: b.notes ? String(b.notes) : '' };
       });
       else{
         t.etapas = [];
-        const por = (parte, rot, dur, vel, inc, forte) => {
+        const por = (parte, rot, dur, vel, inc, forte, dito) => {
           vel = numP(vel); inc = numP(inc); if(!(vel > 0 && vel <= 30)) erro('falta uma velocidade entre 0 e 30 km/h.');
           if(!(dur >= 5 && dur <= 36000)) erro('falta a duração de uma etapa.'); if(inc != null && !(inc >= 0 && inc <= 40)) erro('confira a inclinação.');
-          t.etapas.push({ duracao_s: Math.round(dur), vel, inc, rot, esforco: esforcoPlano(parte, vel, zonas, forte) });
+          t.etapas.push({ duracao_s: Math.round(dur), vel, inc, rot, esforco: dito || esforcoPlano(parte, vel, zonas, forte) });
         };
         for(const b of w.blocks){
           const inc = b.inclinePercent ?? w.inclinePercent ?? incPadrao;
           if(b.repetitions != null){
-            const n = numP(b.repetitions), sub = b.segment === 'incline_intervals'; if(!(n >= 1 && n <= 60)) erro('confira as repetições.');
+            const n = numP(b.repetitions), [ra, rb] = rotSerie(b); if(!(n >= 1 && n <= 60)) erro('confira as repetições.');
             for(let r = 1; r <= n; r++){
-              por(b.segment, `${sub ? 'Subida' : 'Tiro'} ${r} de ${n}`, numP(b.workDurationSec), b.workSpeedKmh, b.workInclinePercent ?? inc, true);
-              if(numP(b.restDurationSec) > 0) por('rest', 'Recuperação', numP(b.restDurationSec), b.restSpeedKmh, b.restInclinePercent ?? inc);
+              por(b.segment, `${ra} ${r} de ${n}`, numP(b.workDurationSec), b.workSpeedKmh, b.workInclinePercent ?? inc, true, esforcoDito(b));
+              if(numP(b.restDurationSec) > 0) por('rest', rb, numP(b.restDurationSec), b.restSpeedKmh, b.restInclinePercent ?? inc);
             }
           }else{
             const v = numP(b.targetSpeedKmh), km = numP(b.distanceKm);
-            por(b.segment, nomeParte(b.segment), b.durationMin != null ? numP(b.durationMin) * 60 : km > 0 && v > 0 ? km / v * 3600 : null, v, inc);
+            por(b.segment, nomeParte(b.segment), b.durationMin != null ? numP(b.durationMin) * 60 : km > 0 && v > 0 ? km / v * 3600 : null, v, inc, false, esforcoDito(b));
           }
         }
         if(t.etapas.length > 200) erro('há mais de 200 etapas.');
@@ -159,7 +169,11 @@ const ondeTreino = t => `Semana ${t.semana} · Treino ${t.dia} de ${t.dias}`;
 const paceFaixa = r => r ? r[0] === r[1] ? paceTxt(r[0]) : `${paceTxt(r[0])} a ${paceTxt(r[1])}` : 'livre';
 const minP = s => fmtNum(Math.round(s / 6) / 10) + ' min';
 const totalRua = t => t.blocos.reduce((a, b) => a + (b.m || 0), 0) / 1000;
+/* distância prevista; na rua, os blocos por tempo contam pelo ritmo alvo (pausa: caminhada a 5,3 km/h) */
+const kmTreino = t => t.rua ? t.blocos.reduce((a, b) => a + (b.m ? b.m / 1000 : b.s / (b.pace ? (b.pace[0] + b.pace[1]) / 2 : 680)), 0) : previsto(segsDe(t)).km;
 function resumoTreino(t){
+  if(t.rua && t.blocos.some(b => b.pausa)){ const n = t.blocos.filter(b => /^(Tiro|Subida|Corrida) 1 de /.test(b.nome)).map(b => b.nome.replace(/^(\S+) 1 de (\d+)$/, (_, x, q) => q + ' × ' + (b.m ? kmP(b.m / 1000) + ' km' : tempoRua(b.s))));
+    const tot = t.blocos.reduce((a, b) => a + (b.s || b.m / 1000 * (b.pace ? b.pace[1] : 420)), 0); return `Rua · cerca de ${Math.round(tot / 60)} min · ${n.join(' e ')}`; }
   if(t.rua){ const km = totalRua(t), s = t.blocos.reduce((a, b) => a + (b.s || 0), 0), ult = t.blocos[t.blocos.length - 1];
     return `Rua · ${[km && kmP(km) + ' km', s && minP(s)].filter(Boolean).join(' + ')} · ${t.blocos.length > 1 ? 'final a ' : ''}${paceFaixa(ult.pace)}${ult.pace ? '/km' : ''}`; }
   const segs = segsDe(t), r = previsto(segs), vs = segs.map(s => s.vel), subida = Math.max(...segs.map(s => s.inc || 0));
@@ -175,7 +189,13 @@ const ICO_RUA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" str
 function htmlPlanoInicio(){
   const p = planoAberto(); if(!p) return ''; const a = andamento(p), t = proximoDoPlano(p);
   return `<h2>Planos personalizados</h2><button class="pn-ini" onclick="abrirPlano('${esc(p.id)}')"><span class="nv-txt"><b>${esc(p.nome)}</b>
-    <span class="small">${t ? `${ondeTreino(t)}: ${esc(t.nome)}` : 'Plano concluído'}</span><span class="pn-barra"><i style="width:${a.feitos / a.total * 100}%"></i></span></span><span aria-hidden="true" style="flex:none">›</span></button>`;
+    <span class="small">${t ? `${ondeTreino(t)}: ${esc(t.nome)}` : 'Plano concluído'}</span><span class="pn-barra"><i style="width:${a.feitos / a.total * 100}%"></i></span></span><span aria-hidden="true" style="flex:none">›</span></button>${htmlCriarInicio()}`;
+}
+
+/* o que a pessoa pode fazer agora com a IA, no início */
+function htmlCriarInicio(){
+  const g = gerado(), p = pgPend();
+  return `<button class="btn" onclick="${g || p ? "go('planos')" : 'abrirGerar()'}">${g && g.json ? 'Seu plano novo está pronto: conferir' : p ? (p.erro ? 'O plano da IA não saiu: ver' : 'A IA está montando seu plano…') : 'Criar plano com IA'}</button>`;
 }
 
 /* ---------- tela do plano ---------- */
@@ -191,7 +211,7 @@ function renderPlanoTreinos(){
       <span class="nv-txt"><b>${esc(t.nome)}</b><span class="muted small">${f ? `${ok ? 'Feito' : 'Incompleto'} em ${dataCurta(f.em)}${textoFeito(f) ? ' · ' + textoFeito(f) : ''}` : resumoTreino(t)}</span></span>
       ${t.rua ? '' : `<span class="spark perfil pn-spark" aria-hidden="true">${barrasPerfil(segsDe(t))}</span>`}</button>`;
   };
-  const semana = s => { const n = s.treinos.filter(t => (feitoDe(t) || {}).completo).length, km = s.treinos.reduce((x, t) => x + (t.rua ? totalRua(t) : previsto(segsDe(t)).km), 0);
+  const semana = s => { const n = s.treinos.filter(t => (feitoDe(t) || {}).completo).length, km = s.treinos.reduce((x, t) => x + kmTreino(t), 0);
     return `<details class="pn-sem" ${planoSemana.has(s.n) ? 'open' : ''} ontoggle="planoSemana[this.open?'add':'delete'](${s.n})"><summary><span><b>Semana ${s.n}</b>${s.leve ? '<span class="m-chip">mais leve</span>' : ''}</span><span class="muted small">${fmtNum(Math.round(km * 10) / 10)} km · ${n} de ${s.treinos.length}</span></summary>
       <div class="pn-lista">${s.treinos.map(linha).join('')}</div></details>`; };
   const soltas = p.semanas.filter(s => !p.fases.some(f => f.n === s.fase));
@@ -228,7 +248,7 @@ function htmlRegistro(t){
   const r = t.rua ? null : previsto(segsDe(t));
   return `<section class="card"><b style="font-size:15px">Registrar à mão</b>
     <label class="small muted">Dia<input id="pn-dia" type="date" max="${diaN()}" value="${diaN()}"></label>
-    <div class="c-dupla"><label class="small muted">Tempo (min)<input id="pn-min" autocomplete="off" placeholder="ex.: 58:40" value="${r ? mmss(r.tempo) : ''}"></label><label class="small muted">Distância (km)<input id="pn-km" inputmode="decimal" autocomplete="off" value="${kmP(r ? r.km : totalRua(t)).replace('.', '')}"></label></div>
+    <div class="c-dupla"><label class="small muted">Tempo (min)<input id="pn-min" autocomplete="off" placeholder="ex.: 58:40" value="${r ? mmss(r.tempo) : ''}"></label><label class="small muted">Distância (km)<input id="pn-km" inputmode="decimal" autocomplete="off" value="${kmP(r ? r.km : kmTreino(t)).replace('.', '')}"></label></div>
     <div class="row"><button class="btn escuro" style="flex:1" onclick="salvarRegistro()">Salvar</button><button class="btn" onclick="pnForm=false;refazTreinoPlano()">Cancelar</button></div></section>`;
 }
 /* aceita "35", "58:40" e "1:02:10" */
@@ -258,6 +278,7 @@ function pintarFimPlano(t){
 
 /* ---------- lista de planos e "Adicionar plano" ---------- */
 function renderPlanos(){
+  pintarGerado();
   document.getElementById('pn-planos').innerHTML = todosPlanos().map(p => { const a = andamento(p);
     return `<button class="nv-item" onclick="abrirPlano('${esc(p.id)}')"><span class="nv-txt"><b>${esc(p.nome)}</b><span class="muted small">${p.semanas.length} semanas · ${a.feitos} de ${a.total} treinos</span><span class="pn-barra"><i style="width:${a.feitos / a.total * 100}%"></i></span></span><span aria-hidden="true" style="flex:none">›</span></button>`; }).join('');
 }
