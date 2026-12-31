@@ -2,12 +2,13 @@
    a versão nova é baixada inteira em segundo plano e só entra quando todos os arquivos conferem.
    VERSAO e ARQUIVOS são gerados por publicar.js a cada versão: não edite à mão. Mudou qualquer
    arquivo do app, rode publicar.js de novo, senão a conferência recusa a versão. */
-const VERSAO = 'ritmo-v53';
+const VERSAO = 'ritmo-v54';
 const ARQUIVOS = {
-  'index.html': '66a5cca1e35d2894',
+  'index.html': 'ff77b44c884931b8',
   'manifest.webmanifest': 'ee5634dcc9f99b7c',
   'icon-180.png': '6e459e4094654573',
   'icon-512.png': 'b628bda8a953499f',
+  'css/agua.css': '47c7f1d7b8f759f5',
   'css/conta.css': 'b28f1e4d74a50bb9',
   'css/corpo.css': '0e43ef13f8e6671e',
   'css/escada.css': 'dc94620df844165c',
@@ -16,12 +17,13 @@ const ARQUIVOS = {
   'css/nutricao.css': '6a6c41879a665461',
   'css/planos.css': 'd04aea68d882994a',
   'css/rua.css': '5bffd3cff9c128f9',
+  'js/agua.js': '7a1b9c713e8e8685',
   'js/andamento.js': 'df36b292cf81bb3a',
-  'js/app.js': 'e012f52b6e6cb88c',
+  'js/app.js': '83a7f029ed236165',
   'js/casa.js': 'e01fe42ab86118da',
   'js/comum.js': 'f26c3480e576b505',
   'js/config.js': '9f8344647e09e0c3',
-  'js/conta.js': '5835072086105be1',
+  'js/conta.js': 'ee4eb2ea8026c847',
   'js/corpo.js': '392c25b81c1d8432',
   'js/cronometro.js': '42634d032749e516',
   'js/escada.js': 'cb6bb9160cd3e470',
@@ -33,7 +35,7 @@ const ARQUIVOS = {
   'js/montar.js': 'f6c82d44a671f5d7',
   'js/musculacao.js': '3834ef8291033e30',
   'js/musicas.js': '05f0c78191a71a67',
-  'js/nutricao.js': '6df48c61b2a67647',
+  'js/nutricao.js': '793010465d1013aa',
   'js/plano10k.js': '328e8506f55ae2bf',
   'js/planos.js': '7966131b9e7aa0bf',
   'js/rua.js': '62802758abe1dca3',
