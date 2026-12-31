@@ -1,7 +1,8 @@
 /* Ritmo · Planos personalizados: programas de várias semanas, separados dos treinos HIT da esteira.
    O treino de esteira roda na tela da esteira e o de rua na tela da rua; aqui ficam o plano, o andamento e a importação do JSON.
    Vai para o banco em aval_perfil, pelo fluxo aval-salvar que já existe, uma chave para cada coisa (assim dois aparelhos não se atropelam):
-     "pla_<código>" = plano adicionado (o JSON); "plf_<código>_<semana>_<treino>" = treino feito. null = apagado. */
+     "pla_<código>" = plano adicionado (o JSON); "plf_<código>_<semana>_<treino>" = treino feito;
+   "plx_<código>" = plano que vem no app e a pessoa excluiu. null = apagado. */
 const PLANO_PRONTO = '10km-sub60';
 
 /* ---------- guardar no aparelho e enviar ---------- */
@@ -135,13 +136,14 @@ function montarPlano(id, j){
 
 /* ---------- planos e andamento ---------- */
 const planosProntos = new Map();     // já convertidos
+const semPronto = () => !!dadoPlano('plx_' + PLANO_PRONTO);
 function planoPorId(id){
-  const bruto = id === PLANO_PRONTO ? PLANO_10K : (dadoPlano('pla_' + id) || {}).json; if(!bruto) return null;
+  const bruto = id === PLANO_PRONTO ? (semPronto() ? null : PLANO_10K) : (dadoPlano('pla_' + id) || {}).json; if(!bruto) return null;
   if(!planosProntos.has(id)) try{ planosProntos.set(id, montarPlano(id, bruto)); }catch(e){ return null; }
   return planosProntos.get(id);
 }
 const todosPlanos = () => [PLANO_PRONTO, ...Object.entries(dadosPlano('pla_')).sort((a, b) => (a[1].em || 0) - (b[1].em || 0)).map(([k]) => k.slice(4))].map(planoPorId).filter(Boolean);
-const planoAberto = () => planoPorId(store.get('plano_atual', PLANO_PRONTO)) || planoPorId(PLANO_PRONTO);
+const planoAberto = () => planoPorId(store.get('plano_atual', PLANO_PRONTO)) || todosPlanos()[0] || null;     // null = a pessoa excluiu todos
 function treinoPlano(id){
   const [, pid, s, d] = String(id).split(':'), p = planoPorId(pid);
   return p && p.semanas[s - 1] && p.semanas[s - 1].treinos[d - 1] || null;
@@ -183,11 +185,12 @@ const dataCurta = iso => new Date(iso).toLocaleDateString('pt-BR', { day: '2-dig
 const textoFeito = f => [f.km ? kmP(f.km) + ' km' : '', f.s ? tempoRua(f.s) : '', f.rua && f.km && f.s ? paceTxt(f.s / f.km) + '/km' : ''].filter(Boolean).join(' · ');
 const ICO_FEITO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>';
 const ICO_ESTEIRA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18M5 17l3-9h10l2 9M8 8l1-4"/></svg>';
+const ICO_LIXO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
 const ICO_RUA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 
 /* ---------- início ---------- */
 function htmlPlanoInicio(){
-  const p = planoAberto(); if(!p) return ''; const a = andamento(p), t = proximoDoPlano(p);
+  const p = planoAberto(); if(!p) return '<h2>Planos personalizados</h2>' + htmlCriarInicio() + '<button class="btn" onclick="go(\'planos\')">Ver planos</button>'; const a = andamento(p), t = proximoDoPlano(p);
   return `<h2>Planos personalizados</h2><button class="pn-ini" onclick="abrirPlano('${esc(p.id)}')"><span class="nv-txt"><b>${esc(p.nome)}</b>
     <span class="small">${t ? `${ondeTreino(t)}: ${esc(t.nome)}` : 'Plano concluído'}</span><span class="pn-barra"><i style="width:${a.feitos / a.total * 100}%"></i></span></span><span aria-hidden="true" style="flex:none">›</span></button>${htmlCriarInicio()}`;
 }
@@ -202,7 +205,8 @@ function htmlCriarInicio(){
 function abrirPlano(id){ store.set('plano_atual', id); planoSemana = null; go('plano'); }
 let planoSemana = null;     // semanas abertas pelo toque (null = só a do próximo treino)
 function renderPlanoTreinos(){
-  const p = planoAberto(), a = andamento(p), prox = proximoDoPlano(p), pend = planosPend().filter(x => !x.enviadoEm && x.k.startsWith(`plf_${p.id}_`)), erro = pend.find(x => x.erro);
+  const p = planoAberto(); if(!p){ go('planos'); return; }
+  const a = andamento(p), prox = proximoDoPlano(p), pend = planosPend().filter(x => !x.enviadoEm && x.k.startsWith(`plf_${p.id}_`)), erro = pend.find(x => x.erro);
   if(!planoSemana) planoSemana = new Set([prox ? prox.semana : p.semanas.length]);
   const linha = t => {
     const f = feitoDe(t), ok = f && f.completo;
@@ -224,17 +228,25 @@ function renderPlanoTreinos(){
     ${pend.length ? `<p class="small" style="margin:0;color:#8A5F00">${pend.length === 1 ? '1 registro guardado' : pend.length + ' registros guardados'} só no aparelho${erro ? ': ' + esc(erro.erro.slice(0, 140)) : ''}</p>` : ''}
     ${p.fases.map(f => `<section class="pn-fase"><h2>Fase ${esc(f.n)} · ${esc(f.nome)}</h2>${f.objetivo ? `<p class="small muted">${esc(f.objetivo)}</p>` : ''}${p.semanas.filter(s => s.fase === f.n).map(semana).join('')}</section>`).join('')}
     ${soltas.length ? `<section class="pn-fase">${p.fases.length ? '<h2>Outras semanas</h2>' : ''}${soltas.map(semana).join('')}</section>` : ''}
-    ${p.id === PLANO_PRONTO ? '' : `<button class="btn danger" onclick="excluirPlano('${esc(p.id)}')">Excluir plano</button>`}`;
+    <button class="btn danger" onclick="excluirPlano('${esc(p.id)}')">Excluir plano</button>`;
 }
 function abrirTreinoPlano(id){
   const t = treinoPlano(id); if(!t) return; pnForm = false;
   if(t.rua){ ruaPlano = t; go('rua'); } else abrir(id);
 }
 function excluirPlano(id){
-  const p = planoPorId(id); if(!p || !confirm(`Excluir o plano "${p.nome}" e o andamento dele? As corridas continuam no gasto do dia.`)) return;
-  Object.keys(dadosPlano(`plf_${id}_`)).forEach(k => guardarPlano(k, null)); guardarPlano('pla_' + id, null);
-  planosProntos.delete(id); store.set('plano_atual', PLANO_PRONTO); go('planos'); toast('Plano excluído.');
+  const p = planoPorId(id); if(!p) return;
+  if((run && String(atual).startsWith(`plano:${id}:`)) || (RU && RU.fase === 'corrida' && ruaPlano && ruaPlano.plano === id)){ toast('Termine o treino deste plano antes de excluir.'); return; }
+  const n = andamento(p).feitos, pronto = id === PLANO_PRONTO;
+  if(!confirm(`Excluir o plano "${p.nome}"?${n ? ` O andamento (${n} ${n === 1 ? 'treino feito' : 'treinos feitos'}) também sai. As corridas continuam no gasto do dia.` : ''}${pronto ? ' Dá para trazer este plano de volta depois, do começo.' : ' Não dá para desfazer.'}`)) return;
+  for(const [k, f] of Object.entries(dadosPlano(`plf_${id}_`))){
+    if(f.rua && f.corrida) guardarPlano('plf_fora_' + f.corrida, { rua: true, corrida: f.corrida });   // o gasto do dia ainda precisa saber que foi na rua
+    guardarPlano(k, null);
+  }
+  if(pronto) guardarPlano('plx_' + id, { em: Date.now() }); else guardarPlano('pla_' + id, null);
+  planosProntos.delete(id); if(store.get('plano_atual', PLANO_PRONTO) === id) store.del('plano_atual'); go('planos'); toast('Plano excluído.');
 }
+function voltarPronto(){ guardarPlano('plx_' + PLANO_PRONTO, null); renderPlanos(); toast('Plano de 10 km de volta.'); }
 
 /* ---------- registro do treino (nas telas da esteira e da rua) ---------- */
 let pnForm = false;
@@ -280,7 +292,8 @@ function pintarFimPlano(t){
 function renderPlanos(){
   pintarGerado();
   document.getElementById('pn-planos').innerHTML = todosPlanos().map(p => { const a = andamento(p);
-    return `<button class="nv-item" onclick="abrirPlano('${esc(p.id)}')"><span class="nv-txt"><b>${esc(p.nome)}</b><span class="muted small">${p.semanas.length} semanas · ${a.feitos} de ${a.total} treinos</span><span class="pn-barra"><i style="width:${a.feitos / a.total * 100}%"></i></span></span><span aria-hidden="true" style="flex:none">›</span></button>`; }).join('');
+    return `<div class="pn-linha"><button class="nv-item" onclick="abrirPlano('${esc(p.id)}')"><span class="nv-txt"><b>${esc(p.nome)}</b><span class="muted small">${p.semanas.length} semanas · ${a.feitos} de ${a.total} treinos</span><span class="pn-barra"><i style="width:${a.feitos / a.total * 100}%"></i></span></span></button><button class="pn-x" onclick="excluirPlano('${esc(p.id)}')" aria-label="Excluir o plano ${esc(p.nome)}">${ICO_LIXO}</button></div>`; }).join('') || '<p class="small muted" style="margin:0">Nenhum plano por aqui. Crie um com a IA ou cole um em JSON.</p>';
+  document.getElementById('pn-volta').style.display = semPronto() ? '' : 'none';
 }
 async function lerArquivoPlano(inp){ const f = inp.files[0]; inp.value = ''; if(f) document.getElementById('pn-texto').value = await f.text(); }
 function adicionarPlano(){
