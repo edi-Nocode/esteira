@@ -48,3 +48,7 @@
 details.card:not([open])>.pg-json{color:var(--mut)}
 .pg-anda i{width:35%;animation:pgAnda 1.6s ease-in-out infinite alternate}
 @keyframes pgAnda{from{margin-left:0}to{margin-left:65%}}
+
+.pn-linha{display:flex;background:var(--card);border-radius:16px}
+.pn-linha .nv-item{flex:1;min-width:0;background:none;border-color:transparent;padding-right:4px}
+.pn-x{flex:none;width:52px;display:flex;align-items:center;justify-content:center;color:var(--mut,#6B675F);border-radius:16px}
