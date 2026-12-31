@@ -31,15 +31,15 @@
 #abertura rect:nth-child(2){animation-delay:.85s} #abertura rect:nth-child(3){animation-delay:1s} #abertura rect:nth-child(4){animation-delay:1.15s}
 @keyframes abre{to{transform:scaleY(.55)}}
 </style>
-<link rel="stylesheet" href="css/estilo.css?v=55">
-<link rel="stylesheet" href="css/leitura.css?v=55">
-<link rel="stylesheet" href="css/nutricao.css?v=55">
-<link rel="stylesheet" href="css/agua.css?v=55">
-<link rel="stylesheet" href="css/corpo.css?v=55">
-<link rel="stylesheet" href="css/rua.css?v=55">
-<link rel="stylesheet" href="css/planos.css?v=55">
-<link rel="stylesheet" href="css/escada.css?v=55">
-<link rel="stylesheet" href="css/conta.css?v=55">
+<link rel="stylesheet" href="css/estilo.css?v=56">
+<link rel="stylesheet" href="css/leitura.css?v=56">
+<link rel="stylesheet" href="css/nutricao.css?v=56">
+<link rel="stylesheet" href="css/agua.css?v=56">
+<link rel="stylesheet" href="css/corpo.css?v=56">
+<link rel="stylesheet" href="css/rua.css?v=56">
+<link rel="stylesheet" href="css/planos.css?v=56">
+<link rel="stylesheet" href="css/escada.css?v=56">
+<link rel="stylesheet" href="css/conta.css?v=56">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
 </head>
 <body>
@@ -163,6 +163,24 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
   <div class="wrap" id="pn-corpo"></div>
 </section>
 
+<!-- CRIAR PLANO COM IA -->
+<section class="screen" id="s-pgerar">
+  <header>
+    <button class="ico" onclick="go('planos')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>Criar plano</h1>
+  </header>
+  <div class="wrap" id="pg-corpo"></div>
+  <button class="btn-main" id="pg-ir" onclick="gerarPlano()">Criar plano com IA</button>
+</section>
+<section class="screen" id="s-pgver">
+  <header>
+    <button class="ico" onclick="go('planos')" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="pgv-titulo" style="font-size:26px"></h1>
+  </header>
+  <div class="wrap" id="pgv-corpo"></div>
+  <div id="pgv-pe"></div>
+</section>
+
 <!-- TODOS OS PLANOS -->
 <section class="screen" id="s-planos">
   <header>
@@ -171,12 +189,13 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
   </header>
   <div class="wrap">
     <div id="pn-planos" style="display:flex;flex-direction:column;gap:10px"></div>
-    <section class="card"><b style="font-size:16px">Adicionar plano</b>
+    <div id="pg-estado"></div>
+    <details class="card"><summary class="pg-json">Já tenho um plano em JSON</summary><div style="display:flex;flex-direction:column;gap:10px">
       <label class="small muted" for="pn-texto">Cole o JSON do plano, no mesmo formato do plano de 10 km</label>
       <textarea id="pn-texto" rows="7" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace"></textarea>
       <div class="status" id="pn-status" role="status"></div>
       <div class="row"><button class="btn escuro" style="flex:1" onclick="adicionarPlano()">Adicionar</button><button class="btn" onclick="document.getElementById('pn-arq').click()">Abrir arquivo</button></div>
-      <input type="file" id="pn-arq" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="lerArquivoPlano(this)"></section>
+      <input type="file" id="pn-arq" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="lerArquivoPlano(this)"></div></details>
   </div>
 </section>
 
@@ -333,7 +352,7 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px" id="c-versao">v55</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px" id="c-versao">v56</span>
   </header>
   <div class="wrap">
     <p class="small err" id="c-incompleta" style="display:none;margin:0"></p>
@@ -760,30 +779,31 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
   <span class="muted">Você continua de onde parou.</span>
 </div>
 
-<script src="js/comum.js?v=55"></script>
-<script src="js/musicas.js?v=55"></script>
-<script src="js/esteira.js?v=55"></script>
-<script src="js/variacoes.js?v=55"></script>
-<script src="js/spotify.js?v=55"></script>
-<script src="js/config.js?v=55"></script>
-<script src="js/musculacao.js?v=55"></script>
-<script src="js/leitura.js?v=55"></script>
-<script src="js/nutricao.js?v=55"></script>
-<script src="js/agua.js?v=55"></script>
-<script src="js/montar.js?v=55"></script>
-<script src="js/estimar.js?v=55"></script>
-<script src="js/casa.js?v=55"></script>
-<script src="js/cronometro.js?v=55"></script>
-<script src="js/gasto.js?v=55"></script>
-<script src="js/corpo.js?v=55"></script>
-<script src="js/mapa.js?v=55"></script>
-<script src="js/rua.js?v=55"></script>
-<script src="js/escada.js?v=55"></script>
-<script src="js/andamento.js?v=55"></script>
-<script src="js/plano10k.js?v=55"></script>
-<script src="js/planos.js?v=55"></script>
-<script src="js/zap.js?v=55"></script>
-<script src="js/conta.js?v=55"></script>
-<script src="js/app.js?v=55"></script>
+<script src="js/comum.js?v=56"></script>
+<script src="js/musicas.js?v=56"></script>
+<script src="js/esteira.js?v=56"></script>
+<script src="js/variacoes.js?v=56"></script>
+<script src="js/spotify.js?v=56"></script>
+<script src="js/config.js?v=56"></script>
+<script src="js/musculacao.js?v=56"></script>
+<script src="js/leitura.js?v=56"></script>
+<script src="js/nutricao.js?v=56"></script>
+<script src="js/agua.js?v=56"></script>
+<script src="js/montar.js?v=56"></script>
+<script src="js/estimar.js?v=56"></script>
+<script src="js/casa.js?v=56"></script>
+<script src="js/cronometro.js?v=56"></script>
+<script src="js/gasto.js?v=56"></script>
+<script src="js/corpo.js?v=56"></script>
+<script src="js/mapa.js?v=56"></script>
+<script src="js/rua.js?v=56"></script>
+<script src="js/escada.js?v=56"></script>
+<script src="js/andamento.js?v=56"></script>
+<script src="js/plano10k.js?v=56"></script>
+<script src="js/planos.js?v=56"></script>
+<script src="js/gerar.js?v=56"></script>
+<script src="js/zap.js?v=56"></script>
+<script src="js/conta.js?v=56"></script>
+<script src="js/app.js?v=56"></script>
 </body>
 </html>
