@@ -20,3 +20,6 @@
 .fa-cod{display:flex;flex-direction:column;gap:8px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
 .fa-cod b{font-size:34px;letter-spacing:.06em;user-select:all;-webkit-user-select:all}
 .nao-dono [data-dono]{display:none!important}
+#en-arroba{font-size:14px;line-height:1.4}
+#en-arroba:empty{display:none}
+#en-login[aria-invalid=true]{border-color:var(--acc-txt)}
