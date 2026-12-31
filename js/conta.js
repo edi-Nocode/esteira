@@ -16,13 +16,21 @@ function abrirEntrada(m, aviso){
   enEl('l-rep').style.display = c || v ? '' : 'none';
   enEl('dica').style.display = c || v ? '' : 'none';
   enEl('senha').autocomplete = c || v ? 'new-password' : 'current-password';
-  verSenha(false);
+  verSenha(false); avisarArroba();
   enEl('ok').textContent = c || v ? 'Criar acesso' : 'Entrar';
   enEl('troca').textContent = c ? 'Agora não' : v ? 'Já tenho usuário e senha' : 'Tenho um código de convite';
   enEl('esqueci').style.display = m === 'entrar' ? '' : 'none';
   enEl('st').innerHTML = aviso ? `<span class="muted">${esc(aviso)}</span>` : '';
   if(m === 'entrar' && CONTA && CONTA.login && !enEl('login').value) enEl('login').value = CONTA.login;
   document.getElementById('entrada').classList.add('on');
+}
+/* o celular costuma preencher o e-mail sozinho; o usuário não aceita @ */
+function avisarArroba(){
+  const v = enEl('login').value, tem = v.includes('@'), nome = v.split('@')[0].trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  const ex = nome.split(/[._-]/).find(x => x.length > 2 && x.length < 31 && !/^\d+$/.test(x));
+  enEl('arroba').textContent = tem ? `O usuário não pode ter @. Em vez do e-mail, use um nome simples${ex ? ', como ' + ex : ''}.` : '';
+  enEl('login').setAttribute('aria-invalid', tem);
+  return tem;
 }
 function verSenha(ver = enEl('senha').type === 'password'){
   ['senha', 'rep'].forEach(k => { enEl(k).type = ver ? 'text' : 'password'; });
@@ -43,6 +51,7 @@ async function enviarEntrada(){
   const b = enEl('ok'), st = enEl('st'), m = modoEntrada, login = enEl('login').value.trim(), senha = enEl('senha').value;
   const erro = t => { st.innerHTML = `<span class="err">${esc(t)}</span>`; };
   if(m === 'convite' && !enEl('convite').value.trim()) return erro('Digite o código de convite.');
+  if(avisarArroba()){ st.innerHTML = ''; enEl('login').focus(); enEl('login').scrollIntoView({ block: 'center' }); return; }
   if(!login) return erro('Digite o usuário.');
   if(!senha) return erro('Digite a senha.');
   if(m !== 'entrar' && senha.length < 8) return erro('A senha precisa ter pelo menos 8 caracteres.');
