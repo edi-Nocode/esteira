@@ -31,15 +31,15 @@
 #abertura rect:nth-child(2){animation-delay:.85s} #abertura rect:nth-child(3){animation-delay:1s} #abertura rect:nth-child(4){animation-delay:1.15s}
 @keyframes abre{to{transform:scaleY(.55)}}
 </style>
-<link rel="stylesheet" href="css/estilo.css?v=54">
-<link rel="stylesheet" href="css/leitura.css?v=54">
-<link rel="stylesheet" href="css/nutricao.css?v=54">
-<link rel="stylesheet" href="css/agua.css?v=54">
-<link rel="stylesheet" href="css/corpo.css?v=54">
-<link rel="stylesheet" href="css/rua.css?v=54">
-<link rel="stylesheet" href="css/planos.css?v=54">
-<link rel="stylesheet" href="css/escada.css?v=54">
-<link rel="stylesheet" href="css/conta.css?v=54">
+<link rel="stylesheet" href="css/estilo.css?v=55">
+<link rel="stylesheet" href="css/leitura.css?v=55">
+<link rel="stylesheet" href="css/nutricao.css?v=55">
+<link rel="stylesheet" href="css/agua.css?v=55">
+<link rel="stylesheet" href="css/corpo.css?v=55">
+<link rel="stylesheet" href="css/rua.css?v=55">
+<link rel="stylesheet" href="css/planos.css?v=55">
+<link rel="stylesheet" href="css/escada.css?v=55">
+<link rel="stylesheet" href="css/conta.css?v=55">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Literata:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" crossorigin="anonymous" media="print" onload="this.media='all'">
 </head>
 <body>
@@ -60,10 +60,10 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
   <h1 id="en-titulo"></h1>
   <p class="muted" style="margin:0;font-size:15px;line-height:1.5" id="en-texto"></p>
   <label id="en-l-convite">Código de convite<input id="en-convite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14"></label>
-  <label>Usuário<input id="en-login" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"></label>
+  <label>Usuário<input id="en-login" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80" aria-describedby="en-arroba" oninput="avisarArroba()" onchange="avisarArroba()"><span class="err" id="en-arroba" role="alert"></span></label>
   <label>Senha<span class="en-olho"><input id="en-senha" name="password" type="password" maxlength="72"><button type="button" id="en-ver" onclick="verSenha()" aria-pressed="false">Mostrar</button></span></label>
   <label id="en-l-rep">Repita a senha<input id="en-rep" type="password" autocomplete="new-password" maxlength="72"></label>
-  <span class="small muted" id="en-dica">Usuário com 3 letras ou mais, sem espaço nem acento. Senha com 8 caracteres ou mais.</span>
+  <span class="small muted" id="en-dica">Usuário com 3 letras ou mais, sem @, espaço nem acento. Senha com 8 caracteres ou mais.</span>
   <div class="status" id="en-st" role="alert"></div>
   <button class="btn-main" id="en-ok"></button>
   <button type="button" class="link" id="en-troca" onclick="trocarEntrada()"></button>
@@ -333,7 +333,7 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
 <section class="screen" id="s-config">
   <header>
     <button class="ico" onclick="irAba(store.get('aba','home'))" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h1>Configurações</h1><span class="muted" style="font-size:12px" id="c-versao">v54</span>
+    <h1>Configurações</h1><span class="muted" style="font-size:12px" id="c-versao">v55</span>
   </header>
   <div class="wrap">
     <p class="small err" id="c-incompleta" style="display:none;margin:0"></p>
@@ -760,30 +760,30 @@ setTimeout(fecharAbertura, 6000);   // se algo falhar na abertura, ela não pren
   <span class="muted">Você continua de onde parou.</span>
 </div>
 
-<script src="js/comum.js?v=54"></script>
-<script src="js/musicas.js?v=54"></script>
-<script src="js/esteira.js?v=54"></script>
-<script src="js/variacoes.js?v=54"></script>
-<script src="js/spotify.js?v=54"></script>
-<script src="js/config.js?v=54"></script>
-<script src="js/musculacao.js?v=54"></script>
-<script src="js/leitura.js?v=54"></script>
-<script src="js/nutricao.js?v=54"></script>
-<script src="js/agua.js?v=54"></script>
-<script src="js/montar.js?v=54"></script>
-<script src="js/estimar.js?v=54"></script>
-<script src="js/casa.js?v=54"></script>
-<script src="js/cronometro.js?v=54"></script>
-<script src="js/gasto.js?v=54"></script>
-<script src="js/corpo.js?v=54"></script>
-<script src="js/mapa.js?v=54"></script>
-<script src="js/rua.js?v=54"></script>
-<script src="js/escada.js?v=54"></script>
-<script src="js/andamento.js?v=54"></script>
-<script src="js/plano10k.js?v=54"></script>
-<script src="js/planos.js?v=54"></script>
-<script src="js/zap.js?v=54"></script>
-<script src="js/conta.js?v=54"></script>
-<script src="js/app.js?v=54"></script>
+<script src="js/comum.js?v=55"></script>
+<script src="js/musicas.js?v=55"></script>
+<script src="js/esteira.js?v=55"></script>
+<script src="js/variacoes.js?v=55"></script>
+<script src="js/spotify.js?v=55"></script>
+<script src="js/config.js?v=55"></script>
+<script src="js/musculacao.js?v=55"></script>
+<script src="js/leitura.js?v=55"></script>
+<script src="js/nutricao.js?v=55"></script>
+<script src="js/agua.js?v=55"></script>
+<script src="js/montar.js?v=55"></script>
+<script src="js/estimar.js?v=55"></script>
+<script src="js/casa.js?v=55"></script>
+<script src="js/cronometro.js?v=55"></script>
+<script src="js/gasto.js?v=55"></script>
+<script src="js/corpo.js?v=55"></script>
+<script src="js/mapa.js?v=55"></script>
+<script src="js/rua.js?v=55"></script>
+<script src="js/escada.js?v=55"></script>
+<script src="js/andamento.js?v=55"></script>
+<script src="js/plano10k.js?v=55"></script>
+<script src="js/planos.js?v=55"></script>
+<script src="js/zap.js?v=55"></script>
+<script src="js/conta.js?v=55"></script>
+<script src="js/app.js?v=55"></script>
 </body>
 </html>
