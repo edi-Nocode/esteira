@@ -57,12 +57,19 @@ function salvarTokens(j){
   const old = store.get('sp_tokens', {}) || {};
   store.set('sp_tokens', { access:j.access_token, refresh:j.refresh_token || old.refresh, exp:Date.now() + (j.expires_in-60)*1000 });
 }
+let renovando = null;   // uma renovação por vez: dois pedidos juntos gastariam a mesma chave, e o segundo derrubaria a conexão
 async function tokenValido(){
   const t = store.get('sp_tokens', null); if(!t) return null;
   if(Date.now() < t.exp) return t.access;
+  return renovando = renovando || renovarToken(t).finally(() => { renovando = null; });
+}
+async function renovarToken(t){
   const body = new URLSearchParams({ grant_type:'refresh_token', refresh_token:t.refresh, client_id:clientId() });
   const r = await fetch('https://accounts.spotify.com/api/token', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body });
-  const j = await r.json(); if(!r.ok){ store.del('sp_tokens'); throw new Error('sessão do Spotify expirou; conecte de novo'); }
+  const j = await r.json(); if(!r.ok){
+    if(r.status >= 500 || r.status === 429) throw new Error('o Spotify não respondeu agora');   // passageiro: continua conectado
+    store.del('sp_tokens'); throw new Error('sessão do Spotify expirou; conecte de novo');
+  }
   salvarTokens(j); return j.access_token;
 }
 async function spotify(path, opts={}){
@@ -112,7 +119,7 @@ async function prepararDispositivo(){
 }
 
 let tocadas = new Set(), ultimaTocada = null;
-let nivelPendente = null;
+let nivelPendente = null, volumeVolta = 70;
 const AVISO_SPOTIFY = '<span class="err">O Spotify não está ativo no celular.</span> <a href="spotify:" style="color:var(--acc-txt)">Abrir o Spotify</a><span class="muted">, dê play em qualquer música e volte: o app assume a partir daí.</span>';
 // ao voltar do app do Spotify, tenta de novo a música que ficou pendente
 document.addEventListener('visibilitychange', () => {
@@ -129,8 +136,11 @@ function classeProxima(nivel, tem){
   }
   return null;
 }
+/* Músicas que o Spotify desta pessoa aceitou e não tocou (bloqueada ou indisponível na conta dela): ficam de fora até o fim do treino */
+let naoTocam = new Set();
+const musicasQueTocam = () => { const ms = store.get('musicas', []) || [], boas = ms.filter(m => !naoTocam.has(m.spotify_id)); return boas.length ? boas : ms; };
 function corpoBpm(nivelPedido, antes){
-  const todas = store.get('musicas', []) || [];
+  const todas = musicasQueTocam();
   const nivel = classeProxima(nivelPedido, k => todas.some(m => nivelDe(m) === k));
   if(!nivel) return null;
   const cands = todas.filter(m => nivelDe(m) === nivel);
@@ -138,7 +148,9 @@ function corpoBpm(nivelPedido, antes){
   let livres = cands.filter(m => !tocadas.has(m.spotify_id));
   if(!livres.length){ cands.forEach(m => tocadas.delete(m.spotify_id)); livres = cands.length > 1 ? cands.filter(m => m.spotify_id !== ultimaTocada) : cands; }
   for(let i=livres.length-1; i>0; i--){ const j = Math.floor(Math.random()*(i+1)); [livres[i], livres[j]] = [livres[j], livres[i]]; }
-  const fila = livres.slice(0, 30);
+  // a fila nunca acaba: depois das que faltam vêm as já tocadas. Com a tela apagada, é ela que mantém a música
+  const resto = cands.filter(m => !livres.includes(m)), fila = [...livres, ...resto].slice(0, 30), volta = [...resto, ...livres];
+  while(fila.length < 10) fila.push(volta[(fila.length - livres.length) % volta.length]);
   tocadas.add(fila[0].spotify_id); ultimaTocada = fila[0].spotify_id;
   return { uris: fila.map(m => 'spotify:track:'+m.spotify_id), inicio: partida(fila[0], antes), primeira: fila[0].spotify_id, musica: fila[0],
            nome: NOME_GRUPO[nivel]+' · '+cands.length+' músicas' };
@@ -181,8 +193,25 @@ function acertarFim(id, j){
 }
 let ultimaFaixa = null, ultimaChecagem = 0, checando = false;
 let trocaVez = 0, trocaEm = 0;   // número e hora da última troca pedida: uma resposta anterior a ela não vale mais
+/* A música parou sozinha no meio do treino? Acontece se a faixa pedida não toca nesta conta ou se a fila acabou.
+   Uma pausa no meio da faixa (ligação, pausa feita no Spotify) é respeitada. */
+function parouSozinha(j){
+  if(j && j.is_playing !== false){ run.tocou = true; run.parada = run.religou = 0; return false; }
+  const pos = j && j.progress_ms || 0, dur = j && j.item && j.item.duration_ms;
+  if(run.tocou && pos > 1500 && !(dur && pos > dur - 3000)){ run.parada = 0; return false; }
+  run.parada = (run.parada || 0) + 1;
+  if(run.parada < 2){ ultimaChecagem = Date.now() - 2000; return false; }     // confirma em 2 s
+  run.parada = 0;
+  if((run.religou || 0) >= 3){ document.getElementById('t-musica-txt').innerHTML = AVISO_SPOTIFY; return false; }
+  run.religou = (run.religou || 0) + 1;
+  if(!run.tocou && modo() === 'bpm'){
+    const m = (store.get('musicas', []) || []).find(x => x.spotify_id === ultimaTocada);
+    if(m){ naoTocam.add(m.spotify_id); toast(`"${m.nome}" não tocou nesta conta do Spotify. Passei para outra.`, 6000); }
+  }
+  return true;
+}
 async function vigiarFaixa(){
-  if(checando || modo() !== 'bpm' || !store.get('sp_tokens', null)) return;
+  if(checando || !store.get('sp_tokens', null)) return;
   if(Date.now() - ultimaChecagem < 4000) return;
   if(Date.now() - trocaEm < 4000) return;             // há uma troca em curso
   ultimaChecagem = Date.now(); checando = true;
@@ -195,12 +224,13 @@ async function vigiarFaixa(){
       run.conferirFim = false;
       if(!j || (j.item && j.is_playing === false)){ tocarNivel(run.esforcoEsperado); return; }
     }
-    if(!j || !j.item) return;
+    if(run && !run.pausadoEm && !nivelPendente && run.esforcoEsperado && parouSozinha(j)){ tocarNivel(run.esforcoEsperado); return; }
+    if(modo() !== 'bpm' || !j || !j.item) return;
     const m = acharMusica(j.item), id = m ? m.spotify_id : j.item.id;
     // Correção automática: a música tocando é do grupo errado (ou nem é da lista)?
     // Acontece se o celular suspendeu o app, se o Spotify seguiu outra fila ou se alguém pulou a faixa.
     if(run && !run.pausadoEm && run.esforcoEsperado && j.is_playing !== false){
-      const todas = store.get('musicas', []) || [];
+      const todas = musicasQueTocam();
       const esperado = classeProxima(run.esforcoEsperado, k => todas.some(x => nivelDe(x) === k));
       const tocando = m ? nivelDe(m) : null;
       const carencia = Date.now() - trocaEm > 6000 && !(run.adiado && faixa && faixa.id === id);   // adiado: a música anterior termina antes da troca
@@ -259,10 +289,11 @@ async function tocarNivel(nivel, antes){
   const txt = document.getElementById('t-musica-txt');
   if(!store.get('sp_tokens', null)) return;
   const vez = ++trocaVez; trocaEm = Date.now();
-  if(run) run.adiado = run.conferirFim = false;
+  if(run) run.adiado = run.conferirFim = run.tocou = false;
   // só desvanece se já havia música tocando (não no primeiro play do treino)
   const fade = volumeOk && cfgBpm().fade && run && !!ultimaFaixa;
   if(fade){
+    volumeVolta = volumeBase;
     for(const f of [.7, .45, .2]){ await volume(volumeBase*f); await esperar(250); }
     if(antes != null) antes = Math.max(0, antes - 800); // compensa o tempo gasto no desvanecimento
     if(vez !== trocaVez) return;                       // outra troca foi pedida nesse meio-tempo: vale só a última
@@ -270,7 +301,7 @@ async function tocarNivel(nivel, antes){
   const anterior = ultimaFaixa; let body, pl;
   if(modo() === 'bpm'){
     const c = corpoBpm(nivel, antes);
-    if(!c){ txt.innerHTML = `<span class="err">Nenhuma música classificada como ${NOME_GRUPO[grupo(nivel)]}</span>`; return; }
+    if(!c){ txt.innerHTML = `<span class="err">Nenhuma música classificada como ${NOME_GRUPO[grupo(nivel)]}</span>`; if(fade) volume(volumeBase); return; }
     body = { uris: c.uris }; pl = { name: c.nome, musica: c.musica, inicio: c.inicio };
     if(c.inicio > 0) body.position_ms = c.inicio;
     if(!embaralhoDesligado){ embaralhoDesligado = true; await spotify('/me/player/shuffle?state=false'+devQ(), { method:'PUT' }).catch(()=>{}); }
@@ -279,13 +310,20 @@ async function tocarNivel(nivel, antes){
     const pls = store.get('sp_playlists', {}) || {};
     const k = classeProxima(nivel, x => !!pls[x]);
     pl = k ? pls[k] : null;
-    if(!pl) return;
+    if(!pl){ if(fade) volume(volumeBase); return; }
     body = { context_uri:'spotify:playlist:'+pl.id };
     if(pl.total > 1) body.offset = { position: Math.floor(Math.random()*pl.total) };
   }
   try{
-    try{ await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) }); }
-    catch(e){ if(e.status===404){ await prepararDispositivo(); await spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) }); } else throw e; }
+    const tocar = () => spotify('/me/player/play'+devQ(), { method:'PUT', body:JSON.stringify(body) });
+    try{ await tocar(); }
+    catch(e){
+      if(e.status === 404){ await prepararDispositivo(); if(fade) volumeBase = volumeVolta; }   // o volume lido agora é o já baixado
+      else if(!e.status || e.status === 429 || e.status >= 500) await esperar(1500);            // falha passageira
+      else throw e;
+      if(vez !== trocaVez) return;
+      await tocar();
+    }
     if(modo() !== 'bpm') spotify('/me/player/shuffle?state=true'+(deviceId?'&device_id='+encodeURIComponent(deviceId):''), { method:'PUT' }).catch(()=>{});
     if(pl.musica){ agendarFim(pl.musica, pl.inicio || 0); faixa && (faixa.nivel = nivel); } else faixa = null;
     trocaEm = Date.now(); if(run) run.conferirFim = false;
@@ -294,8 +332,9 @@ async function tocarNivel(nivel, antes){
     txt.innerHTML = `<b class="${nivel}">♪ ${esc(pl.name)}</b><span class="muted">carregando…</span>`;
     setTimeout(mostrarFaixa, 1800);
   }catch(e){
+    if(fade) volume(volumeBase);                       // não deixa a música baixinha
     if(e.status === 404 || /NO_ACTIVE_DEVICE/.test(e.message)){ nivelPendente = nivel; txt.innerHTML = AVISO_SPOTIFY; }
-    else txt.innerHTML = `<span class="err">Não consegui trocar a música: ${esc(e.message)}</span>`;
+    else { txt.innerHTML = `<span class="err">Não consegui trocar a música: ${esc(e.message)}</span>`; trocaEm = Date.now() + 20000; }   // só insiste depois de um tempo
   }
 }
 async function mostrarFaixa(j, m){

@@ -64,7 +64,9 @@ async function carregarMusicas(mostrar){
   try{
     const inicio = Date.now(), antes = filaMus();
     const r = await n8n('esteira-musicas?playlist='+encodeURIComponent(plId));
-    const ms = (r && r.musicas) || [];
+    if(!r || !Array.isArray(r.musicas)) throw new Error('a lista de músicas não chegou');   // mantém a que está no aparelho
+    const ms = r.musicas;
+    if(!ms.length && run) return;                      // nunca esvazia a lista no meio do treino
     const recentes = Object.entries(ajustesMus).filter(([, a]) => a.em >= inicio).map(([spotify_id, a]) => ({ spotify_id, ...a.patch }));
     for(const p of [...antes, ...filaMus(), ...recentes]){ const m = ms.find(x => x.spotify_id === p.spotify_id); if(m) Object.assign(m, p); }
     store.set('musicas', ms);

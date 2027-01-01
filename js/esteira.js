@@ -230,7 +230,7 @@ async function iniciar(){
   go('treino');
   desbloquearAudio();
   pedirWakeLock();
-  tocadas = new Set(); embaralhoDesligado = false; ultimaFaixa = null; faixa = null;
+  tocadas = new Set(); naoTocam = new Set(); embaralhoDesligado = false; ultimaFaixa = null; faixa = null;
   if(modo()==='bpm') carregarMusicas();
   falar('Prepare-se. O treino começa em ' + CONTAGEM + ' segundos.');
   await prepararDispositivo();
